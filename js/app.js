@@ -1,0 +1,503 @@
+(function () {
+  'use strict';
+  const C = window.MAKRO_CONFIG, T = window.MAKRO_CONTENT, M = window.MakroMap;
+  const sb = window.supabase.createClient(C.supabaseUrl, C.supabaseKey);
+  const app = document.getElementById('app');
+
+  // ---------- Hilfen ----------
+  const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+  const $ = (s, el) => (el || document).querySelector(s);
+  const $$ = (s, el) => Array.from((el || document).querySelectorAll(s));
+  const fName = f => (T.factions[f] && T.factions[f].name) || f;
+  const fShort = f => (T.factions[f] && T.factions[f].short) || f;
+  const fmtDate = d => { if (!d) return ''; const [y, m, dd] = String(d).slice(0, 10).split('-'); return dd + '.' + m + '.' + y; };
+  const today = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+  function toast(msg) { const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg; document.body.appendChild(t); setTimeout(() => t.remove(), 2600); }
+  function errText(e) { return (e && (e.message || e.details)) || 'Unbekannter Fehler'; }
+
+  // ---------- Daten ----------
+  const S = { fields: {}, fieldList: [], control: {}, players: [], games: [], placements: [], session: null, isAdmin: false, adminFields: null, loaded: false, loadError: null };
+
+  async function loadAll() {
+    const [f, c, p, g, pl] = await Promise.all([
+      sb.from('fields_public').select('*').order('label'),
+      sb.from('field_control').select('*'),
+      sb.from('players').select('id,nickname,avatar_url,created_at').order('nickname'),
+      sb.from('games').select('*').order('created_at', { ascending: false }),
+      sb.from('placements').select('game_id,player_id,faction,field_id,kp')
+    ]);
+    const err = [f, c, p, g, pl].find(r => r.error);
+    if (err) { S.loadError = errText(err.error); S.loaded = true; return; }
+    S.loadError = null;
+    S.fieldList = f.data; S.fields = {}; f.data.forEach(x => S.fields[x.id] = x);
+    S.control = {}; c.data.forEach(x => { (S.control[x.field_id] = S.control[x.field_id] || {})[x.faction] = x.kp; });
+    S.players = p.data; S.games = g.data; S.placements = pl.data; S.loaded = true;
+  }
+  async function loadAdmin() {
+    if (!S.isAdmin) { S.adminFields = null; return; }
+    const r = await sb.from('fields').select('*').order('label');
+    S.adminFields = r.error ? null : r.data;
+  }
+  const player = id => S.players.find(p => p.id === id);
+  const nick = id => (player(id) || {}).nickname || '?';
+
+  function owner(id) {
+    const c = S.control[id]; if (!c) return null;
+    const b = c.blau || 0, r = c.rot || 0;
+    if (b === 0 && r === 0) return null;
+    if (b === r) return 'umkaempft';
+    return b > r ? 'blau' : 'rot';
+  }
+  function mapState(sel, gm, dim) {
+    const fields = {};
+    const src = gm && S.adminFields ? S.adminFields : S.fieldList;
+    src.forEach(x => {
+      const o = owner(x.id);
+      fields[x.id] = { sprite: x.sprite, hq: x.hq, heart: x.is_heart, visibility: x.visibility, hidden: x.visibility !== 'offen', owner: (o === 'blau' || o === 'rot') ? o : null };
+    });
+    return { fields, sel, gm, dim };
+  }
+  function tally() {
+    const t = { blau: 0, rot: 0, umkaempft: 0 };
+    M.KEYS.forEach(k => { const o = owner(k); if (o) t[o]++; });
+    return t;
+  }
+
+  // ---------- Navigation ----------
+  const ROUTES = [
+    ['karte', 'Karte'], ['eintragen', 'Spiel eintragen'], ['felder', 'Feldeffekte'], ['ergebnisse', 'Ergebnisse'],
+    ['ranking', 'Ranking'], ['spieler', 'Spieler'], ['missionen', 'Missionen'], ['faq', 'FAQ'], ['spielleiter', 'Spielleitung']
+  ];
+  const BOTTOM = [['karte', 'Karte'], ['eintragen', '+ Spiel'], ['ergebnisse', 'Ergebnisse'], ['ranking', 'Ranking'], ['felder', 'Felder'], ['spieler', 'Spieler'], ['missionen', 'Missionen'], ['faq', 'FAQ'], ['spielleiter', 'SL']];
+  function renderNav(cur) {
+    $('#sidenav').innerHTML = ROUTES.map(([k, l]) => `<a href="#/${k}"${k === cur ? ' aria-current="page"' : ''}>${l}</a>`).join('');
+    $('#bottomnav').innerHTML = BOTTOM.map(([k, l]) => `<a href="#/${k}"${k === cur ? ' aria-current="page"' : ''}>${l}</a>`).join('');
+  }
+  function route() {
+    const h = location.hash.replace(/^#\/?/, '').split('/')[0] || 'karte';
+    const r = ROUTES.find(x => x[0] === h) ? h : 'karte';
+    renderNav(r);
+    if (!S.loaded) return;
+    if (S.loadError && r !== 'spielleiter') { app.innerHTML = `<h1 class="title">Verbindung gestört</h1><div class="panel"><p class="err">${esc(S.loadError)}</p><p class="muted">Die Datenbank antwortet nicht. Falls die Kampagne länger pausiert war, muss die Spielleitung das Supabase-Projekt wieder starten.</p></div>`; return; }
+    ({ karte: viewMap, eintragen: viewWizard, felder: viewFields, ergebnisse: viewResults, ranking: viewRanking, spieler: viewPlayers, missionen: viewMissions, faq: viewFaq, spielleiter: viewGM })[r]();
+    window.scrollTo(0, 0);
+  }
+
+  // ---------- Karte ----------
+  let mapSel = null, mapFilter = 'alle';
+  function sitrep() {
+    const t = tally();
+    let head, quote, cls = '';
+    if (t.blau === t.rot) {
+      head = 'Gleichstand an allen Fronten!';
+      quote = T.tie[Math.floor(Math.random() * T.tie.length)];
+    } else {
+      const lead = t.blau > t.rot ? 'blau' : 'rot';
+      cls = 'f-' + lead;
+      head = `Die ${fName(lead)} liegen vorne!`;
+      quote = T.lead[Math.floor(Math.random() * T.lead.length)].replace(/\[Führende\]/g, fName(lead));
+    }
+    return `<section class="panel sitrep" aria-label="Lagebericht"><span class="tag">LAGEBERICHT</span>
+      <div class="head ${cls}">${esc(head)}</div><p class="quote">${esc(quote)}</p>
+      <div class="score"><span class="f-blau">Blau ${t.blau}</span><span class="f-rot">Rot ${t.rot}</span><span class="muted">Umkämpft ${t.umkaempft}</span><span class="muted">Spiele ${S.games.length}</span></div></section>`;
+  }
+  function tickerItems() {
+    const items = S.games.slice(0, 3).map(g => {
+      const w = g.winner ? `${nick(g.winner)} (${fShort(g.winner === g.player_a ? g.faction_a : g.faction_b)}) siegt gegen ${nick(g.winner === g.player_a ? g.player_b : g.player_a)}` : `${nick(g.player_a)} und ${nick(g.player_b)} trennen sich unentschieden`;
+      const n = new Set(S.placements.filter(p => p.game_id === g.id).map(p => p.field_id)).size;
+      return `+++ ${fmtDate(g.played_on)}: ${w} · ${g.vp_a}:${g.vp_b} SP · ${n} Feld${n === 1 ? '' : 'er'} verstärkt`;
+    });
+    if (!items.length) items.push('+++ Noch keine Einsätze gemeldet. Das Oberkommando wartet auf euren ersten Bericht.');
+    return items;
+  }
+  function gridHTML() {
+    let h = '';
+    M.COLS.forEach(c => {
+      const left = `calc(26px + (100% - 52px) * ${(c.x / M.W).toFixed(4)})`;
+      h += `<span class="gl" data-col="${c.L}" style="left:${left};top:13px">${c.L}</span><span class="gl" data-col="${c.L}" style="left:${left};top:calc(100% - 13px)">${c.L}</span>`;
+    });
+    M.ROWS.forEach(r => {
+      const top = `calc(26px + (100% - 52px) * ${(r.y / M.H).toFixed(4)})`;
+      h += `<span class="gl" data-row="${r.n}" style="top:${top};left:13px">${r.n}</span><span class="gl" data-row="${r.n}" style="top:${top};left:calc(100% - 13px)">${r.n}</span>`;
+    });
+    let svg = `<svg class="grid" viewBox="0 0 ${M.W} ${M.H}" preserveAspectRatio="none" aria-hidden="true">`;
+    M.COLS.forEach(c => svg += `<line data-col="${c.L}" x1="${c.x}" y1="0" x2="${c.x}" y2="${M.H}" stroke="#4dff6a" stroke-opacity=".07" stroke-width=".4"/>`);
+    M.ROWS.forEach(r => svg += `<line data-row="${r.n}" x1="0" y1="${r.y}" x2="${M.W}" y2="${r.y}" stroke="#4dff6a" stroke-opacity=".07" stroke-width=".4"/>`);
+    return h + svg + '</svg>';
+  }
+  function fieldInfoHTML(id, gm) {
+    if (!id) return `<div class="name">Feld antippen</div><p class="muted">Am Rand stehen Buchstabe und Zahl: so liest du die Feldnummer ab, z. B. F4 für das Herz der Stadt.</p>`;
+    const src = gm && S.adminFields ? S.adminFields.find(x => x.id === id) : S.fields[id];
+    const label = M.label(id);
+    const c = S.control[id] || {}, b = c.blau || 0, r = c.rot || 0, tot = b + r;
+    const o = owner(id);
+    const ctrl = tot ? `<div class="bars" aria-label="Blau ${b} KP, Rot ${r} KP"><i style="width:${b / tot * 100}%;background:var(--blau)"></i><i style="width:${r / tot * 100}%;background:var(--rot)"></i></div>
+      <p class="muted" style="margin:4px 0 0">Blau ${b} KP · Rot ${r} KP · ${o === 'umkaempft' ? 'umkämpft' : 'gehalten von ' + esc(fName(o))}</p>` : `<p class="muted" style="margin:6px 0 0">Noch keine Kampagnenpunkte gesetzt.</p>`;
+    if (!src || (!gm && src.visibility !== 'offen')) {
+      return `<div class="code">${label}</div><div class="name">${src && src.visibility === 'gesperrt' ? 'Gesperrtes Feld' : 'Verdecktes Feld'}</div>
+        <div class="loc">Niemand weiß, was hier lauert. Die Spielleitung öffnet es im Laufe der Kampagne.</div>${ctrl}`;
+    }
+    return `<div class="code">${label}</div><div class="name">${esc(src.name)}</div><div class="loc">Hamburgg: ${esc(src.loc)}${gm ? ` · <span class="vis-${src.visibility}">${src.visibility}</span>` : ''}</div>
+      <dl><dt>Kategorie</dt><dd>${esc(src.category || '–')}</dd><dt>Bedingung</dt><dd>${esc(src.condition || '–')} <span class="muted">${esc(src.code || '')}</span></dd>
+      <dt>Regel</dt><dd>${esc(src.rule || '–')}</dd><dt>Gelände</dt><dd>${esc(src.gear || '–')}</dd></dl>${ctrl}`;
+  }
+  function mountMap(root, opts) {
+    const cv = $('canvas', root); const info = opts.info;
+    const dimFn = k => {
+      if (mapFilter === 'alle') return false;
+      const f = S.fields[k] || {};
+      if (mapFilter === 'effekt') return !(f.visibility === 'offen' && f.code && f.code !== 'SC11');
+      return owner(k) !== mapFilter;
+    };
+    const draw = () => {
+      M.render(cv, mapState(mapSel, opts.gm, dimFn));
+      $$('[data-col],[data-row]', root).forEach(el => el.classList.remove('on'));
+      if (mapSel) {
+        const lab = M.label(mapSel), col = lab[0], row = lab.slice(1);
+        $$(`[data-col="${col}"],[data-row="${row}"]`, root).forEach(el => { el.classList.add('on'); if (el.tagName === 'line') el.setAttribute('stroke-opacity', '.45'); });
+        $$('line', root).forEach(l => { if (!l.classList.contains('on')) l.setAttribute('stroke-opacity', '.07'); });
+      } else $$('line', root).forEach(l => l.setAttribute('stroke-opacity', '.07'));
+      if (info) info.innerHTML = fieldInfoHTML(mapSel, opts.gm);
+    };
+    cv.addEventListener('click', ev => { mapSel = M.pick(cv, ev); draw(); if (opts.onPick) opts.onPick(mapSel); });
+    draw();
+    return draw;
+  }
+  function mapBlock(withChips) {
+    return `<div class="mapwrap"><div>
+      ${withChips ? `<div class="chips" role="group" aria-label="Karte filtern">${[['alle', 'Alle'], ['blau', 'Blau'], ['rot', 'Rot'], ['umkaempft', 'Umkämpft'], ['effekt', 'Mit Effekt']].map(([k, l]) => `<button class="chip" data-filter="${k}" aria-pressed="${mapFilter === k}">${l}</button>`).join('')}</div>` : ''}
+      <div class="mapframe"><canvas class="map-canvas" width="${M.W}" height="${M.H}" aria-label="Kampagnenkarte von Hamburgg mit 31 Hexfeldern. Feld antippen für Details."></canvas>${gridHTML()}</div>
+      <div class="legend"><span><b style="background:var(--blau)"></b>Blau hält</span><span><b style="background:var(--rot)"></b>Rot hält</span><span><b style="background:#c9a45c"></b>neutral</span><span><b style="background:#f2d24a"></b>Herz</span><span><b style="background:#6b5a38"></b>verdeckt / gesperrt</span></div>
+      </div><div class="panel fieldinfo" aria-live="polite"></div></div>`;
+  }
+  function viewMap() {
+    const t = tickerItems();
+    app.innerHTML = `<h1 class="title"><small>Kill-Team-Kampagne</small>Makropole Hamburgg</h1>
+      ${sitrep()}
+      <div class="ticker" aria-label="Letzte Meldungen"><div class="ticker-track">${[...t, ...t].map(x => `<span>${esc(x)}</span>`).join('')}</div></div>
+      <div class="cta-row"><a class="btn primary big" href="#/eintragen">&gt; Spiel eintragen</a></div>
+      ${mapBlock(true)}
+      <footer class="foot">The North Re-Rolls <span class="blink">_</span></footer>`;
+    const draw = mountMap(app, { info: $('.fieldinfo', app), gm: false });
+    $$('.chip', app).forEach(b => b.addEventListener('click', () => { mapFilter = b.dataset.filter; $$('.chip', app).forEach(x => x.setAttribute('aria-pressed', x === b)); draw(); }));
+  }
+
+  // ---------- Feldeffekte ----------
+  function viewFields() {
+    const rows = M.KEYS.map(k => S.fields[k]).filter(Boolean).sort((a, b) => a.label.localeCompare(b.label, 'de', { numeric: true }));
+    app.innerHTML = `<h1 class="title">Feldeffekte</h1><p class="lead">Alle Felder der Karte, von oben nach unten. Verdeckte Felder öffnet die Spielleitung im Laufe der Kampagne.</p>
+      <div class="tablewrap"><table><thead><tr><th>Feld</th><th>Name</th><th>Bedingung</th><th>Regel</th><th>Gelände</th><th>Hält</th></tr></thead><tbody>
+      ${rows.map(f => { const o = owner(f.id); const open = f.visibility === 'offen';
+        return `<tr class="${open ? '' : 'locked'}"><td><b>${f.label}</b></td><td>${open ? esc(f.name) + `<br><span class="muted">${esc(f.loc)}</span>` : '???'}</td>
+        <td>${open ? esc(f.condition) + ` <span class="muted">${esc(f.code)}</span>` : (f.visibility === 'gesperrt' ? 'gesperrt' : 'verdeckt')}</td><td>${open ? esc(f.rule) : ''}</td><td>${open ? esc(f.gear) : ''}</td>
+        <td>${o ? `<span class="pill ${o === 'umkaempft' ? '' : 'f-' + o}">${o === 'umkaempft' ? 'umkämpft' : fShort(o)}</span>` : '<span class="muted">–</span>'}</td></tr>`; }).join('')}
+      </tbody></table></div>`;
+  }
+
+  // ---------- Ergebnisse ----------
+  function viewResults() {
+    app.innerHTML = `<h1 class="title">Ergebnisse</h1><p class="lead">Alle gemeldeten Spiele, das neueste oben.</p>
+      ${S.games.length ? `<div class="tablewrap"><table><thead><tr><th>Datum</th><th>Spieler</th><th class="num">SP</th><th>Sieger</th><th class="num">KP</th><th>Kill Teams · Map</th></tr></thead><tbody>
+      ${S.games.map(g => `<tr><td>${fmtDate(g.played_on)}</td>
+        <td><span class="f-${g.faction_a}">${esc(nick(g.player_a))}</span> vs <span class="f-${g.faction_b}">${esc(nick(g.player_b))}</span>${g.nemesis ? ' <span class="pill" style="color:var(--amber)">Nemesis</span>' : ''}</td>
+        <td class="num">${g.vp_a}:${g.vp_b}</td><td>${g.winner ? esc(nick(g.winner)) : 'Unentschieden'}</td><td class="num">${g.kp_a}/${g.kp_b}</td>
+        <td class="muted">${esc([g.team_a, g.team_b].filter(Boolean).join(' vs '))}${g.map ? ' · ' + esc(g.map) : ''}</td></tr>`).join('')}
+      </tbody></table></div>` : `<div class="panel"><p>Noch keine Spiele gemeldet.</p><a class="btn primary" href="#/eintragen">Erstes Spiel eintragen</a></div>`}`;
+  }
+
+  // ---------- Ranking ----------
+  let rankBy = 'siege';
+  function stats() {
+    const m = {};
+    S.players.forEach(p => m[p.id] = { id: p.id, spiele: 0, siege: 0, remis: 0, niederlagen: 0, sp: 0, kp: 0, ruhm: 0 });
+    S.games.forEach(g => {
+      [['a', g.player_a], ['b', g.player_b]].forEach(([s, id]) => {
+        const x = m[id]; if (!x) return;
+        x.spiele++; x.sp += g['vp_' + s]; x.kp += g['kp_' + s]; x.ruhm += g['rp_' + s];
+        if (!g.winner) x.remis++; else if (g.winner === id) x.siege++; else x.niederlagen++;
+      });
+    });
+    return Object.values(m);
+  }
+  function viewRanking() {
+    const keys = [['siege', 'Siege'], ['kp', 'Kampagnenpunkte'], ['ruhm', 'Ruhm'], ['sp', 'Siegpunkte'], ['spiele', 'Spiele']];
+    const list = stats().filter(x => x.spiele > 0).sort((a, b) => b[rankBy] - a[rankBy] || b.kp - a.kp || b.sp - a.sp);
+    app.innerHTML = `<h1 class="title">Ranking</h1><p class="lead">Wird automatisch aus allen Ergebnissen berechnet.</p>
+      <div class="chips" role="group" aria-label="Sortieren nach">${keys.map(([k, l]) => `<button class="chip" data-k="${k}" aria-pressed="${rankBy === k}">${l}</button>`).join('')}</div>
+      ${list.length ? `<div class="tablewrap"><table><thead><tr><th class="num">#</th><th>Spieler</th><th class="num">Spiele</th><th class="num">S/U/N</th><th class="num">SP</th><th class="num">KP</th><th class="num">Ruhm</th></tr></thead><tbody>
+      ${list.map((x, i) => `<tr><td class="num">${i + 1}</td><td><b>${esc(nick(x.id))}</b></td><td class="num">${x.spiele}</td><td class="num">${x.siege}/${x.remis}/${x.niederlagen}</td><td class="num">${x.sp}</td><td class="num">${x.kp}</td><td class="num">${x.ruhm}</td></tr>`).join('')}
+      </tbody></table></div>` : `<div class="panel"><p>Sobald Spiele gemeldet sind, steht hier die Rangliste.</p></div>`}`;
+    $$('.chip', app).forEach(b => b.addEventListener('click', () => { rankBy = b.dataset.k; viewRanking(); }));
+  }
+
+  // ---------- Spieler ----------
+  function avatar(p) {
+    if (p.avatar_url && /^https:\/\//.test(p.avatar_url)) return `<img class="avatar" src="${esc(p.avatar_url)}" alt="" loading="lazy">`;
+    let h = 0; for (const ch of p.nickname) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+    let cells = '';
+    for (let y = 0; y < 5; y++) for (let x = 0; x < 3; x++) { h = (h * 1103515245 + 12345) >>> 0; if ((h >> 16) & 1) { cells += `<rect x="${x}" y="${y}" width="1" height="1"/>`; if (x < 2) cells += `<rect x="${4 - x}" y="${y}" width="1" height="1"/>`; } }
+    const hue = h % 360;
+    return `<svg class="avatar" viewBox="-1 -1 7 7" aria-hidden="true"><g fill="hsl(${hue} 70% 60%)">${cells}</g></svg>`;
+  }
+  function viewPlayers() {
+    const st = {}; stats().forEach(x => st[x.id] = x);
+    app.innerHTML = `<h1 class="title">Spieler</h1><p class="lead">Alle Teilnehmer der Kampagne. Eigene Avatare trägt die Spielleitung ein.</p>
+      ${S.players.length ? `<div class="players">${S.players.map(p => `<div class="panel pcard">${avatar(p)}<div class="nick">${esc(p.nickname)}</div><div class="meta">${st[p.id].spiele} Spiele · ${st[p.id].siege} Siege · ${st[p.id].ruhm} Ruhm</div></div>`).join('')}</div>`
+      : `<div class="panel"><p>Noch keine Spieler angelegt. Die Spielleitung legt Spieler unter „Spielleitung“ an.</p></div>`}`;
+  }
+
+  // ---------- Missionen / FAQ ----------
+  function viewMissions() {
+    app.innerHTML = `<h1 class="title">Missionen</h1><p class="lead">Neue narrative Missionen erscheinen hier als komplettes Infopaket.</p>
+      <div class="panel"><h3>Funkstille</h3><p>Das Oberkommando hat noch keine Mission freigegeben. Haltet die Vox-Kanäle offen.</p>
+      ${C.discordUrl ? `<a class="btn" href="${esc(C.discordUrl)}" target="_blank" rel="noopener">Zum Discord</a>` : `<button class="btn" disabled>Discord-Link folgt</button>`}</div>`;
+  }
+  function viewFaq() {
+    app.innerHTML = `<h1 class="title">FAQ</h1><p class="lead">Alles Wichtige zur Kampagne auf einen Blick.</p>
+      ${T.faq.map(([q, a]) => `<details class="faq"><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join('')}`;
+  }
+
+  // ---------- Ergebnis-App (Assistent) ----------
+  let W = null;
+  function newWizard() {
+    return { step: 1, nick: '', code: '', me: null, opp: '', mode: 'standard', terrain: false, weather: false, nemesis: false,
+      date: today(), fa: '', team_a: '', team_b: '', map: '', crit_op: '',
+      a_tac: 0, a_kill: 0, a_primary: 0, a_crit: 0, b_tac: 0, b_kill: 0, b_primary: 0, b_crit: 0,
+      alloc: { a: [], b: [] }, result: null, error: '' };
+  }
+  function calc(w) {
+    const vpa = +w.a_tac + +w.a_kill + +w.a_primary + +w.a_crit, vpb = +w.b_tac + +w.b_kill + +w.b_primary + +w.b_crit;
+    const win = vpa > vpb ? 'a' : vpb > vpa ? 'b' : null;
+    const bonus = (w.terrain ? 1 : 0) + (w.weather ? 1 : 0) + (w.nemesis ? 1 : 0);
+    return { vpa, vpb, win, kpa: Math.floor(vpa / 5) + (win === 'a' ? 1 : 0), kpb: Math.floor(vpb / 5) + (win === 'b' ? 1 : 0), rpa: +w.a_primary + bonus, rpb: +w.b_primary + bonus, bonus };
+  }
+  const fb = w => w.fa === 'blau' ? 'rot' : w.fa === 'rot' ? 'blau' : '';
+  const iBtn = key => `<button type="button" class="info-i" data-info="${key}" aria-label="Erklärung">i</button>`;
+  function stepHead(n, title) {
+    const labels = ['Kennung', 'Spiel', 'Datum & Lager', 'Spieldaten', 'Punkte', 'Ergebnis', 'Felder ' + nick(W.me), 'Felder ' + nick(W.opp), 'Senden'];
+    return `<div class="steps">Schritt <b>${String(n).padStart(2, '0')}</b> / 09 · ${esc(labels[n - 1] || '')}</div><h2 style="margin-top:4px">${esc(title)}</h2>`;
+  }
+  function viewWizard() {
+    if (!W) W = newWizard();
+    const w = W; let h = '';
+    if (w.step === 1) {
+      h = stepHead(1, 'Kennung') + `<p class="lead">Melde dich mit deinem Nickname und dem Zugangscode von der Spielleitung.</p>
+        <label class="f" for="w-nick">Nickname</label><input id="w-nick" autocomplete="username" value="${esc(w.nick)}" list="w-nicks">
+        <datalist id="w-nicks">${S.players.map(p => `<option value="${esc(p.nickname)}">`).join('')}</datalist>
+        <label class="f" for="w-code">Zugangscode</label><input id="w-code" type="password" autocomplete="current-password" value="${esc(w.code)}">`;
+    } else if (w.step === 2) {
+      h = stepHead(2, 'Wer hat gespielt?') + `<p class="lead">Du bist <b class="ok">${esc(nick(w.me))}</b>.</p>
+        <label class="f" for="w-opp">Gegner</label><select id="w-opp"><option value="">– Gegner wählen –</option>${S.players.filter(p => p.id !== w.me).map(p => `<option value="${p.id}"${w.opp === p.id ? ' selected' : ''}>${esc(p.nickname)}</option>`).join('')}</select>
+        <label class="f">Spielart ${iBtn('mode')}</label>
+        <div class="factions"><button type="button" class="fbtn" aria-pressed="true"><b>Standard</b>Kill Team</button><button type="button" class="fbtn" disabled><b>Narrativ</b>folgt</button></div>
+        ${['terrain', 'weather', 'nemesis'].map(k => `<div class="check"><input type="checkbox" id="w-${k}"${w[k] ? ' checked' : ''}><label for="w-${k}">${{ terrain: 'Gelände des Feldes gespielt', weather: 'Wetter/Bedingung gespielt', nemesis: 'Nemesis-Spiel' }[k]} <span class="muted">(+1 Ruhm)</span></label>${iBtn(k)}</div>`).join('')}`;
+    } else if (w.step === 3) {
+      h = stepHead(3, 'Datum & Lager') + `<label class="f" for="w-date">Datum des Spiels</label><input id="w-date" type="date" value="${esc(w.date)}" max="${today()}">
+        <label class="f">Dein Lager (${esc(nick(w.me))})</label>
+        <div class="factions">${['blau', 'rot'].map(f => `<button type="button" class="fbtn f-${f}" data-fa="${f}" aria-pressed="${w.fa === f}"><b>${fShort(f)}</b>${esc(fName(f))}</button>`).join('')}</div>
+        <p class="muted mt">${w.fa ? `${esc(nick(w.opp))} spielt damit automatisch <b class="f-${fb(w)}">${fShort(fb(w))}</b>.` : 'Es treten immer zwei verschiedene Lager an.'}</p>`;
+    } else if (w.step === 4) {
+      h = stepHead(4, 'Spieldaten') + `<div class="row2"><div><label class="f" for="w-ta">Dein Kill Team</label><input id="w-ta" value="${esc(w.team_a)}" maxlength="80"></div>
+        <div><label class="f" for="w-tb">Kill Team ${esc(nick(w.opp))}</label><input id="w-tb" value="${esc(w.team_b)}" maxlength="80"></div></div>
+        <label class="f" for="w-map">Map / Kartenfeld, auf dem gespielt wurde</label><input id="w-map" value="${esc(w.map)}" maxlength="80" placeholder="z. B. F4 oder Killzone-Name">
+        <label class="f" for="w-crit">Crit Op</label><input id="w-crit" value="${esc(w.crit_op)}" maxlength="80">`;
+    } else if (w.step === 5) {
+      const cols = [['tac', 'Tac/Tech Op'], ['kill', 'Kill Op'], ['primary', 'Primary'], ['crit', 'Crit Op']];
+      h = stepHead(5, 'Punkte') + `<div class="tablewrap"><table class="ptable"><thead><tr><th></th><th class="num">${esc(nick(w.me))}</th><th class="num">${esc(nick(w.opp))}</th></tr></thead><tbody>
+        ${cols.map(([k, l]) => `<tr><td>${l}</td><td><input type="number" inputmode="numeric" min="0" max="30" id="w-a_${k}" value="${w['a_' + k]}" aria-label="${l} ${esc(nick(w.me))}"></td><td><input type="number" inputmode="numeric" min="0" max="30" id="w-b_${k}" value="${w['b_' + k]}" aria-label="${l} ${esc(nick(w.opp))}"></td></tr>`).join('')}
+        </tbody></table></div><p class="muted">Der Sieger wird automatisch ermittelt.</p>`;
+    } else if (w.step === 6) {
+      const c = calc(w);
+      h = stepHead(6, 'Zwischenergebnis') + `<div class="panel"><div class="result-big">${c.vpa} : ${c.vpb}</div>
+        <p>${c.win ? `Sieger: <b class="f-${c.win === 'a' ? w.fa : fb(w)}">${esc(nick(c.win === 'a' ? w.me : w.opp))}</b>` : 'Unentschieden'}</p>
+        <table><thead><tr><th></th><th class="num">${esc(nick(w.me))}</th><th class="num">${esc(nick(w.opp))}</th></tr></thead><tbody>
+        <tr><td>Kampagnenpunkte ${iBtn('kp')}</td><td class="num">${c.kpa}</td><td class="num">${c.kpb}</td></tr>
+        <tr><td>Ruhm ${iBtn('rp')}</td><td class="num">${c.rpa}</td><td class="num">${c.rpb}</td></tr></tbody></table></div>`;
+    } else if (w.step === 7 || w.step === 8) {
+      const side = w.step === 7 ? 'a' : 'b', c = calc(w), total = side === 'a' ? c.kpa : c.kpb;
+      const used = w.alloc[side].reduce((s, x) => s + x.kp, 0), left = total - used;
+      const pid = side === 'a' ? w.me : w.opp, fac = side === 'a' ? w.fa : fb(w);
+      const open = M.KEYS.map(k => S.fields[k]).filter(f => f && f.visibility !== 'gesperrt').sort((a, b) => a.label.localeCompare(b.label, 'de', { numeric: true }));
+      h = stepHead(w.step, `Kartenfelder: ${nick(pid)}`) + `<p class="lead"><b class="f-${fac}">${esc(nick(pid))}</b> verteilt <b>${total} KP</b>. ${iBtn('field')}</p>
+        ${total === 0 ? '<div class="panel"><p>Keine Kampagnenpunkte zu verteilen. Weiter.</p></div>' : `
+        <div class="panel"><div class="result-big">${left} KP übrig</div>
+        <div class="alloc"><div><label class="f" for="w-field">Feld</label><select id="w-field">${open.map(f => `<option value="${f.id}">${f.label} · ${f.visibility === 'offen' ? esc(f.name) : 'verdeckt'}</option>`).join('')}</select></div>
+        <div style="flex:0 1 110px"><label class="f" for="w-kp">KP</label><select id="w-kp">${[1, 2, 3, 4].filter(n => n <= left).map(n => `<option>${n}</option>`).join('')}</select></div>
+        <div style="flex:0 1 auto"><button type="button" class="btn" id="w-add"${left <= 0 ? ' disabled' : ''}>Setzen</button></div></div>
+        <ul class="alloc-list">${w.alloc[side].map((x, i) => `<li><span><b>${M.label(x.field)}</b> ${S.fields[x.field] && S.fields[x.field].name ? esc(S.fields[x.field].name) : ''} · ${x.kp} KP</span><button type="button" class="btn small danger" data-del="${i}" aria-label="Entfernen">x</button></li>`).join('')}</ul></div>`}
+        <details class="faq mt"><summary>Karte ansehen</summary><div style="padding:0 12px 12px">${mapBlock(false)}</div></details>`;
+    } else if (w.step === 9) {
+      const c = calc(w);
+      h = stepHead(9, 'Einsatz senden') + `<div class="panel"><p><b class="f-${w.fa}">${esc(nick(w.me))}</b> vs <b class="f-${fb(w)}">${esc(nick(w.opp))}</b> · ${fmtDate(w.date)}</p>
+        <div class="result-big">${c.vpa} : ${c.vpb}</div><p>KP ${c.kpa} / ${c.kpb} · Ruhm ${c.rpa} / ${c.rpb}</p>
+        <p class="muted">Felder: ${['a', 'b'].map(s => w.alloc[s].map(x => M.label(x.field) + '+' + x.kp).join(', ') || '–').join(' | ')}</p></div>`;
+    } else if (w.step === 10) {
+      const r = w.result, fields = [...new Set([...w.alloc.a, ...w.alloc.b].map(x => x.field))];
+      h = `<h1 class="title">Übermittelt</h1><div class="panel"><p class="result-big">Hervorragend! Ihr Einsatz wurde eingetragen.</p>
+        <p>Save, over and out. ${esc(nick(W.opp))} sieht das Ergebnis ab sofort unter „Ergebnisse“.</p>
+        <p>Veränderte Felder: <b>${fields.map(f => M.label(f)).join(', ') || 'keine'}</b></p>
+        <div class="cta-row"><a class="btn primary" href="#/karte">Zur Karte</a><button class="btn" id="w-again">Noch ein Spiel</button></div></div>`;
+    }
+    const nav = w.step <= 9 ? `<p class="err" id="w-err">${esc(w.error)}</p><div class="nav-row">${w.step > 1 ? '<button class="btn" id="w-back">Zurück</button>' : '<span></span>'}<button class="btn primary" id="w-next">${w.step === 9 ? 'Absenden' : w.step === 1 ? 'Anmelden' : 'Weiter'}</button></div>` : '';
+    app.innerHTML = `<div class="wizard">${w.step <= 9 ? '<h1 class="title">Spiel eintragen</h1>' : ''}${h}${nav}</div>`;
+    w.error = '';
+    bindWizard();
+  }
+  function readWizard() {
+    const w = W, v = id => { const el = $('#' + id); return el ? el.value : undefined; };
+    if (w.step === 1) { w.nick = v('w-nick') || ''; w.code = v('w-code') || ''; }
+    if (w.step === 2) { w.opp = v('w-opp') || ''; ['terrain', 'weather', 'nemesis'].forEach(k => w[k] = $('#w-' + k).checked); }
+    if (w.step === 3) { w.date = v('w-date') || today(); }
+    if (w.step === 4) { w.team_a = v('w-ta'); w.team_b = v('w-tb'); w.map = v('w-map'); w.crit_op = v('w-crit'); }
+    if (w.step === 5) ['a', 'b'].forEach(s => ['tac', 'kill', 'primary', 'crit'].forEach(k => { const n = parseInt(v(`w-${s}_${k}`), 10); w[s + '_' + k] = isNaN(n) ? 0 : Math.max(0, Math.min(30, n)); }));
+  }
+  async function nextStep() {
+    const w = W; readWizard();
+    const fail = m => { w.error = m; const e = $('#w-err'); if (e) e.textContent = m; };
+    if (w.step === 1) {
+      if (!w.nick.trim() || !w.code) return fail('Bitte Nickname und Zugangscode eingeben.');
+      $('#w-next').disabled = true;
+      const r = await sb.rpc('verify_player', { p_nick: w.nick, p_code: w.code });
+      if (r.error) { $('#w-next').disabled = false; return fail(errText(r.error)); }
+      w.me = r.data;
+    }
+    if (w.step === 2 && !w.opp) return fail('Bitte einen Gegner wählen.');
+    if (w.step === 3) {
+      if (!w.fa) return fail('Bitte dein Lager wählen.');
+      if (w.date > today()) return fail('Das Datum liegt in der Zukunft.');
+      const dup = S.games.find(g => Date.now() - new Date(g.created_at).getTime() < 48 * 3600e3 &&
+        ((g.player_a === w.me && g.player_b === w.opp && g.faction_a === w.fa) || (g.player_a === w.opp && g.player_b === w.me && g.faction_a === fb(w))));
+      if (dup) return fail('Bereits gemeldet: dieselben Spieler mit denselben Lagern innerhalb von 48 Stunden. Revanche mit getauschten Lagern ist erlaubt.');
+    }
+    if (w.step === 6) { const c = calc(w); if (w.alloc.a.reduce((s, x) => s + x.kp, 0) > c.kpa) w.alloc.a = []; if (w.alloc.b.reduce((s, x) => s + x.kp, 0) > c.kpb) w.alloc.b = []; }
+    if (w.step === 7 || w.step === 8) {
+      const side = w.step === 7 ? 'a' : 'b', c = calc(w), total = side === 'a' ? c.kpa : c.kpb;
+      const used = w.alloc[side].reduce((s, x) => s + x.kp, 0);
+      if (used !== total) return fail(`Noch ${total - used} KP verteilen.`);
+    }
+    if (w.step === 9) {
+      $('#w-next').disabled = true;
+      const merge = list => { const m = {}; list.forEach(x => m[x.field] = (m[x.field] || 0) + x.kp); const out = []; Object.entries(m).forEach(([f, k]) => { while (k > 0) { const n = Math.min(4, k); out.push({ field: f, kp: n }); k -= n; } }); return out; };
+      const placements = [...merge(w.alloc.a).map(x => ({ side: 'a', ...x })), ...merge(w.alloc.b).map(x => ({ side: 'b', ...x }))];
+      const g = { opponent_id: w.opp, faction_a: w.fa, faction_b: fb(w), played_on: w.date, team_a: w.team_a, team_b: w.team_b, map: w.map, crit_op: w.crit_op,
+        terrain: w.terrain, weather: w.weather, nemesis: w.nemesis, a_tac: w.a_tac, a_kill: w.a_kill, a_primary: w.a_primary, a_crit: w.a_crit,
+        b_tac: w.b_tac, b_kill: w.b_kill, b_primary: w.b_primary, b_crit: w.b_crit, placements };
+      const r = await sb.rpc('submit_game', { p_nick: w.nick, p_code: w.code, g });
+      if (r.error) { $('#w-next').disabled = false; return fail(errText(r.error)); }
+      w.result = r.data; w.code = '';
+      await loadAll();
+    }
+    w.step++; viewWizard();
+  }
+  function bindWizard() {
+    const w = W;
+    $$('.info-i', app).forEach(b => b.addEventListener('click', () => {
+      const nx = b.parentElement.nextElementSibling;
+      if (nx && nx.classList.contains('infobox')) { nx.remove(); return; }
+      const d = document.createElement('div'); d.className = 'infobox'; d.textContent = T.info[b.dataset.info];
+      b.parentElement.insertAdjacentElement('afterend', d);
+    }));
+    const next = $('#w-next'); if (next) next.addEventListener('click', nextStep);
+    const back = $('#w-back'); if (back) back.addEventListener('click', () => { readWizard(); w.step--; viewWizard(); });
+    $$('[data-fa]', app).forEach(b => b.addEventListener('click', () => { readWizard(); w.fa = b.dataset.fa; viewWizard(); }));
+    const add = $('#w-add'); if (add) add.addEventListener('click', () => { const side = w.step === 7 ? 'a' : 'b'; w.alloc[side].push({ field: $('#w-field').value, kp: parseInt($('#w-kp').value, 10) }); viewWizard(); });
+    $$('[data-del]', app).forEach(b => b.addEventListener('click', () => { const side = w.step === 7 ? 'a' : 'b'; w.alloc[side].splice(+b.dataset.del, 1); viewWizard(); }));
+    const again = $('#w-again'); if (again) again.addEventListener('click', () => { const keep = { nick: w.nick }; W = newWizard(); W.nick = keep.nick; viewWizard(); });
+    if (w.step === 1) { const i = $('#w-code'); if (i) i.addEventListener('keydown', e => { if (e.key === 'Enter') nextStep(); }); }
+    if ((w.step === 7 || w.step === 8) && $('.map-canvas', app)) {
+      mapSel = null;
+      mountMap(app, { info: $('.fieldinfo', app), gm: false, onPick: k => { const sel = $('#w-field'); if (k && sel && [...sel.options].some(o => o.value === k)) sel.value = k; } });
+    }
+  }
+
+  // ---------- Spielleitung ----------
+  async function refreshSession() {
+    const { data } = await sb.auth.getSession();
+    S.session = data.session;
+    if (S.session) { const r = await sb.rpc('claim_admin'); S.isAdmin = !r.error && r.data === true; } else S.isAdmin = false;
+    await loadAdmin();
+  }
+  function viewGM() {
+    if (!S.session) {
+      app.innerHTML = `<h1 class="title">Spielleitung</h1><div class="panel wizard"><p>Anmeldung nur für die Spielleitung.</p>
+        <label class="f" for="g-mail">E-Mail</label><input id="g-mail" type="email" autocomplete="email">
+        <label class="f" for="g-pw">Passwort</label><input id="g-pw" type="password" autocomplete="current-password">
+        <p class="err" id="g-err"></p>
+        <div class="cta-row"><button class="btn primary" id="g-login">Anmelden</button><button class="btn" id="g-reg">Erstes Konto anlegen</button></div>
+        <p class="muted">„Erstes Konto anlegen“ ist nur einmal nötig. Das erste Konto, das sich hier anmeldet, wird Spielleitung – alle späteren nicht.</p></div>`;
+      const go = async reg => {
+        const email = $('#g-mail').value.trim(), password = $('#g-pw').value;
+        if (!email || password.length < 8) { $('#g-err').textContent = 'E-Mail und Passwort (mind. 8 Zeichen) eingeben.'; return; }
+        const r = reg ? await sb.auth.signUp({ email, password, options: { emailRedirectTo: location.href.split('#')[0] + '#/spielleiter' } }) : await sb.auth.signInWithPassword({ email, password });
+        if (r.error) { $('#g-err').textContent = errText(r.error); return; }
+        if (reg && !r.data.session) { $('#g-err').innerHTML = '<span class="ok">Konto angelegt. Bitte die Bestätigungs-Mail öffnen und danach hier anmelden.</span>'; return; }
+        await refreshSession(); viewGM();
+      };
+      $('#g-login').addEventListener('click', () => go(false));
+      $('#g-reg').addEventListener('click', () => go(true));
+      return;
+    }
+    if (!S.isAdmin) {
+      app.innerHTML = `<h1 class="title">Spielleitung</h1><div class="panel"><p>Angemeldet als ${esc(S.session.user.email)}, aber ohne Spielleiter-Rechte.</p><button class="btn" id="g-out">Abmelden</button></div>`;
+      $('#g-out').addEventListener('click', async () => { await sb.auth.signOut(); await refreshSession(); viewGM(); });
+      return;
+    }
+    const AF = S.adminFields || [];
+    app.innerHTML = `<h1 class="title">Spielleitung</h1>
+      <div class="panel gm-bar"><h3>Angemeldet: ${esc(S.session.user.email)}</h3><div class="cta-row"><button class="btn small" id="g-out">Abmelden</button></div></div>
+      <h2>Karte (Spielleiter-Ansicht)</h2><p class="lead">Lila = verdeckt, orange = gesperrt. Alle Inhalte sichtbar.</p>
+      ${mapBlock(false)}
+      <h2>Spieler</h2>
+      <div class="panel"><div class="row2"><div><label class="f" for="p-nick">Nickname</label><input id="p-nick" maxlength="40"></div><div><label class="f" for="p-code">Zugangscode</label><input id="p-code" maxlength="40" placeholder="mind. 4 Zeichen"></div></div>
+        <label class="f" for="p-av">Avatar-Bild (Link, optional)</label><input id="p-av" placeholder="https://…">
+        <p class="err" id="p-err"></p><button class="btn primary" id="p-save">Spieler speichern</button>
+        <p class="muted">Gleicher Nickname nochmal = Zugangscode bzw. Avatar ändern.</p></div>
+      <div class="tablewrap mt"><table><thead><tr><th>Nickname</th><th>Seit</th><th></th></tr></thead><tbody>
+        ${S.players.map(p => `<tr><td>${esc(p.nickname)}</td><td>${fmtDate(p.created_at)}</td><td><button class="btn small danger" data-delp="${p.id}">Löschen</button></td></tr>`).join('') || '<tr><td colspan="3" class="muted">Noch keine Spieler.</td></tr>'}
+      </tbody></table></div>
+      <h2>Felder freischalten</h2><p class="lead">offen = alle sehen alles · verdeckt = Inhalt versteckt, Feld bespielbar · gesperrt = versteckt und keine KP möglich.</p>
+      <div class="tablewrap"><table><thead><tr><th>Feld</th><th>Name</th><th>Phase</th><th>Status</th></tr></thead><tbody>
+        ${AF.map(f => `<tr><td><b>${f.label}</b></td><td>${esc(f.name)}<br><span class="muted">${esc(f.condition)}</span></td><td class="num">${f.phase}</td>
+          <td><select data-vis="${f.id}" aria-label="Status ${f.label}">${['offen', 'verdeckt', 'gesperrt'].map(v => `<option${f.visibility === v ? ' selected' : ''}>${v}</option>`).join('')}</select></td></tr>`).join('')}
+      </tbody></table></div>
+      <h2>Gemeldete Spiele</h2>
+      <div class="tablewrap"><table><thead><tr><th>Datum</th><th>Spiel</th><th class="num">SP</th><th></th></tr></thead><tbody>
+        ${S.games.map(g => `<tr><td>${fmtDate(g.played_on)}</td><td>${esc(nick(g.player_a))} vs ${esc(nick(g.player_b))}</td><td class="num">${g.vp_a}:${g.vp_b}</td><td><button class="btn small danger" data-delg="${g.id}">Löschen</button></td></tr>`).join('') || '<tr><td colspan="4" class="muted">Noch keine Spiele.</td></tr>'}
+      </tbody></table></div>`;
+    mapSel = null;
+    mountMap(app, { info: $('.fieldinfo', app), gm: true });
+    $('#g-out').addEventListener('click', async () => { await sb.auth.signOut(); await refreshSession(); viewGM(); });
+    $('#p-save').addEventListener('click', async () => {
+      const n = $('#p-nick').value.trim(), c = $('#p-code').value.trim(), a = $('#p-av').value.trim();
+      if (a && !/^https:\/\//.test(a)) { $('#p-err').textContent = 'Avatar-Link muss mit https:// beginnen.'; return; }
+      const r = await sb.rpc('admin_save_player', { p_nick: n, p_code: c || null, p_avatar: a || null });
+      if (r.error) { $('#p-err').textContent = errText(r.error); return; }
+      toast('Spieler gespeichert'); await loadAll(); viewGM();
+    });
+    $$('[data-delp]', app).forEach(b => b.addEventListener('click', async () => {
+      if (b.dataset.armed !== '1') { b.dataset.armed = '1'; b.textContent = 'Wirklich? Auch seine Spiele!'; return; }
+      const r = await sb.from('players').delete().eq('id', b.dataset.delp);
+      if (r.error) return toast(errText(r.error)); await loadAll(); viewGM();
+    }));
+    $$('[data-delg]', app).forEach(b => b.addEventListener('click', async () => {
+      if (b.dataset.armed !== '1') { b.dataset.armed = '1'; b.textContent = 'Wirklich löschen?'; return; }
+      const r = await sb.from('games').delete().eq('id', b.dataset.delg);
+      if (r.error) return toast(errText(r.error)); await loadAll(); viewGM();
+    }));
+    $$('[data-vis]', app).forEach(s => s.addEventListener('change', async () => {
+      const r = await sb.from('fields').update({ visibility: s.value }).eq('id', s.dataset.vis);
+      if (r.error) return toast(errText(r.error));
+      toast(M.label(s.dataset.vis) + ': ' + s.value); await loadAll(); await loadAdmin(); viewGM();
+    }));
+  }
+
+  // ---------- Start ----------
+  window.addEventListener('hashchange', route);
+  sb.auth.onAuthStateChange((ev) => { if (ev === 'SIGNED_OUT') { S.session = null; S.isAdmin = false; } });
+  (async () => {
+    renderNav('karte');
+    await loadAll();
+    await refreshSession();
+    route();
+  })();
+})();
