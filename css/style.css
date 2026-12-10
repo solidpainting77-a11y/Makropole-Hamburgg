@@ -63,8 +63,8 @@ nav.bottom a { flex: 1 0 auto; text-align: center; font-size: 19px; padding: 6px
   nav.side { display: grid; position: fixed; left: 0; top: var(--toph); bottom: 0; width: var(--railw); z-index: 25;
     margin: 0; padding: 8px 6px; gap: 6px; align-content: start; grid-template-columns: 1fr; overflow-y: auto; scrollbar-width: none;
     background: #050805; border-right: 2px solid var(--line); }
-  nav.side a { display: flex; align-items: center; justify-content: center; text-align: center; aspect-ratio: 1 / 1;
-    font-size: 15px; line-height: 1.05; padding: 2px; letter-spacing: -.02em; border: 1.5px solid var(--line); background: #070b07; hyphens: none; }
+  nav.side a { display: flex; align-items: center; justify-content: center; text-align: center; min-height: 58px;
+    font-size: 14px; line-height: 1.05; padding: 2px; letter-spacing: -.03em; border: 1.5px solid var(--line); background: #070b07; hyphens: none; }
   nav.side a[aria-current=page] { border-color: var(--green); }
   nav.bottom { display: none; }
   .top { backdrop-filter: none; height: var(--toph); }
@@ -199,3 +199,17 @@ details.faq p { margin: 0; padding: 0 14px 14px; }
 .gm-bar h3 { margin: 0; }
 .vis-offen { color: var(--green); } .vis-verdeckt { color: #9f97ee; } .vis-gesperrt { color: #e8774a; }
 footer.foot { text-align: center; color: var(--dim); font-family: var(--pix); font-size: 18px; margin-top: 40px; }
+
+/* Feld-Panel: Geländebedingung & Secret Missions */
+.fieldinfo .name .info-i { vertical-align: middle; margin-left: 6px; }
+.fi-h { font-family: var(--pix); font-weight: 400; font-size: 20px; color: var(--dim); letter-spacing: .06em; text-transform: uppercase; margin: 12px 0 4px; }
+.fi-cond, .fi-rule { margin: 0 0 4px; }
+.secrets { list-style: none; padding: 0; margin: 0 0 8px; }
+.secrets li { border-bottom: 1px dashed var(--line); }
+.secret { display: flex; gap: 8px; align-items: center; padding: 7px 0; text-decoration: none; color: var(--ink); min-height: 40px; }
+.secret span:first-child { flex: 1; }
+.secret .lock { filter: grayscale(1); opacity: .8; }
+.secret:hover span:first-child { color: var(--green); }
+dl.nem { display: grid; grid-template-columns: max-content 1fr; gap: 6px 14px; margin: 0; }
+dl.nem dt { font-family: var(--pix); font-size: 20px; color: var(--amber); }
+dl.nem dd { margin: 0; }

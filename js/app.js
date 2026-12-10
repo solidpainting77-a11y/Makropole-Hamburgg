@@ -72,9 +72,9 @@
   // ---------- Navigation ----------
   const ROUTES = [
     ['karte', 'Karte'], ['eintragen', 'Spiel eintragen'], ['felder', 'Feldeffekte'], ['ergebnisse', 'Ergebnisse'],
-    ['ranking', 'Ranking'], ['spieler', 'Spieler'], ['missionen', 'Missionen'], ['faq', 'FAQ'], ['spielleiter', 'Spielleitung']
+    ['ranking', 'Ranking'], ['spieler', 'Spieler'], ['missionen', 'Missionen'], ['nemesis', 'Nemesis'], ['faq', 'FAQ'], ['spielleiter', 'Spielleitung']
   ];
-  const BOTTOM = [['karte', 'Karte'], ['eintragen', '+ Spiel'], ['ergebnisse', 'Ergebnisse'], ['ranking', 'Ranking'], ['felder', 'Felder'], ['spieler', 'Spieler'], ['missionen', 'Missionen'], ['faq', 'FAQ'], ['spielleiter', 'SL']];
+  const BOTTOM = [['karte', 'Karte'], ['eintragen', '+ Spiel'], ['ergebnisse', 'Ergebnisse'], ['ranking', 'Ranking'], ['felder', 'Felder'], ['spieler', 'Spieler'], ['missionen', 'Missionen'], ['nemesis', 'Nemesis'], ['faq', 'FAQ'], ['spielleiter', 'SL']];
   function renderNav(cur) {
     $('#sidenav').innerHTML = BOTTOM.map(([k, l]) => `<a href="#/${k}"${k === cur ? ' aria-current="page"' : ''}>${l}</a>`).join('');
     $('#bottomnav').innerHTML = BOTTOM.map(([k, l]) => `<a href="#/${k}"${k === cur ? ' aria-current="page"' : ''}>${l}</a>`).join('');
@@ -86,7 +86,7 @@
     app.classList.remove('wide');
     if (!S.loaded) return;
     if (S.loadError && r !== 'spielleiter') { app.innerHTML = `<h1 class="title">Verbindung gestört</h1><div class="panel"><p class="err">${esc(S.loadError)}</p><p class="muted">Die Datenbank antwortet nicht. Falls die Kampagne länger pausiert war, muss die Spielleitung das Supabase-Projekt wieder starten.</p></div>`; return; }
-    ({ karte: viewMap, eintragen: viewWizard, felder: viewFields, ergebnisse: viewResults, ranking: viewRanking, spieler: viewPlayers, missionen: viewMissions, faq: viewFaq, spielleiter: viewGM })[r]();
+    ({ karte: viewMap, eintragen: viewWizard, felder: viewFields, ergebnisse: viewResults, ranking: viewRanking, spieler: viewPlayers, missionen: viewMissions, nemesis: viewNemesis, faq: viewFaq, spielleiter: viewGM })[r]();
     window.scrollTo(0, 0);
   }
 
@@ -147,9 +147,15 @@
       return `<div class="code">${label}</div><div class="name">${src && src.visibility === 'gesperrt' ? 'Gesperrtes Feld' : 'Verdecktes Feld'}</div>
         <div class="loc">Niemand weiß, was hier lauert. Die Spielleitung öffnet es im Laufe der Kampagne.</div>${ctrl}`;
     }
-    return `<div class="code">${label}</div><div class="name">${esc(src.name)}</div><div class="loc">Hamburgg: ${esc(src.loc)}${gm ? ` · <span class="vis-${src.visibility}">${src.visibility}</span>` : ''}</div>
-      <dl><dt>Kategorie</dt><dd>${esc(src.category || '–')}</dd><dt>Bedingung</dt><dd>${esc(src.condition || '–')} <span class="muted">${esc(src.code || '')}</span></dd>
-      <dt>Regel</dt><dd>${esc(src.rule || '–')}</dd><dt>Gelände</dt><dd>${esc(src.gear || '–')}</dd></dl>${ctrl}`;
+    const intro = T.fieldIntro[label] || 'Die Beschreibung dieses Feldes folgt in Kürze.';
+    const missions = (T.missionTiers || []).map((p, i) => `<li><a href="#/missionen" class="secret"><span>Secret Mission ${i + 1}</span><span class="muted">ab ${p} Punkten</span><span class="lock" aria-label="gesperrt">&#128274;</span></a></li>`).join('');
+    return `<div class="code">${label}</div><div class="name">${esc(src.name)} <button type="button" class="info-i" data-fi aria-expanded="false" aria-label="Beschreibung des Feldes">i</button></div>
+      <div class="infobox" data-fi-box hidden>${esc(intro)}</div>
+      <div class="loc">Hamburgg: ${esc(src.loc)} · ${esc(src.category || '–')}${gm ? ` · <span class="vis-${src.visibility}">${src.visibility}</span>` : ''}</div>
+      <h3 class="fi-h">Geländebedingung</h3>
+      <p class="fi-cond"><b>${esc(src.condition || '–')}</b> <span class="muted">${esc(src.code || '')}</span></p>
+      <p class="fi-rule">${esc(src.rule || '–')}</p>${src.gear && src.gear !== '–' ? `<p class="muted">Gelände: ${esc(src.gear)}</p>` : ''}
+      <h3 class="fi-h">Missionen</h3><ul class="secrets">${missions}</ul>${ctrl}`;
   }
   function mountMap(root, opts) {
     const cv = $('canvas', root); const info = opts.info;
@@ -170,6 +176,7 @@
       if (info) info.innerHTML = fieldInfoHTML(mapSel, opts.gm);
     };
     cv.addEventListener('click', ev => { mapSel = M.pick(cv, ev); draw(); if (opts.onPick) opts.onPick(mapSel); });
+    if (info) info.addEventListener('click', ev => { const b = ev.target.closest('[data-fi]'); if (!b) return; const box = $('[data-fi-box]', info); const open = box.hidden; box.hidden = !open; b.setAttribute('aria-expanded', open); });
     draw();
     return draw;
   }
@@ -258,9 +265,15 @@
 
   // ---------- Missionen / FAQ ----------
   function viewMissions() {
-    app.innerHTML = `<h1 class="title">Missionen</h1><p class="lead">Neue narrative Missionen erscheinen hier als komplettes Infopaket.</p>
+    app.innerHTML = `<h1 class="title">Missionen</h1><p class="lead">Jedes Feld hat vier Secret Missions. Sie werden freigeschaltet, sobald auf dem Feld genug Punkte liegen (${(T.missionTiers || []).join(' / ')}). Jede Mission gibt es dann als 1–2-seitiges A4-PDF mit Story, Karte und Missionsregeln.</p>
       <div class="panel"><h3>Funkstille</h3><p>Das Oberkommando hat noch keine Mission freigegeben. Haltet die Vox-Kanäle offen.</p>
       ${C.discordUrl ? `<a class="btn" href="${esc(C.discordUrl)}" target="_blank" rel="noopener">Zum Discord</a>` : `<button class="btn" disabled>Discord-Link folgt</button>`}</div>`;
+  }
+  function viewNemesis() {
+    const N = T.nemesis;
+    app.innerHTML = `<h1 class="title">Nemesis</h1><p class="lead">${esc(N.intro)}</p>
+      <div class="panel"><h3>Die Stufen</h3><dl class="nem">${N.stages.map(([s, t]) => `<dt>${esc(s)}</dt><dd>${esc(t)}</dd>`).join('')}</dl></div>
+      ${N.open.length ? `<div class="panel"><h3>Noch in Arbeit</h3><ul>${N.open.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>` : ''}`;
   }
   function viewFaq() {
     app.innerHTML = `<h1 class="title">FAQ</h1><p class="lead">Alles Wichtige zur Kampagne auf einen Blick.</p>
@@ -278,7 +291,7 @@
   function calc(w) {
     const vpa = +w.a_tac + +w.a_kill + +w.a_primary + +w.a_crit, vpb = +w.b_tac + +w.b_kill + +w.b_primary + +w.b_crit;
     const win = vpa > vpb ? 'a' : vpb > vpa ? 'b' : null;
-    const bonus = (w.terrain ? 1 : 0) + (w.weather ? 1 : 0) + (w.nemesis ? 1 : 0);
+    const bonus = (w.terrain ? 1 : 0) + (w.nemesis ? 1 : 0);
     return { vpa, vpb, win, kpa: Math.floor(vpa / 5) + (win === 'a' ? 1 : 0), kpb: Math.floor(vpb / 5) + (win === 'b' ? 1 : 0), rpa: +w.a_primary + bonus, rpb: +w.b_primary + bonus, bonus };
   }
   // Gegnerlager: bei genau einer übrigen Fraktion automatisch, sonst aus dem zweiten Dropdown
@@ -301,7 +314,7 @@
         <label class="f" for="w-opp">Gegner</label><select id="w-opp"><option value="">– Gegner wählen –</option>${S.players.filter(p => p.id !== w.me).map(p => `<option value="${p.id}"${w.opp === p.id ? ' selected' : ''}>${esc(p.nickname)}</option>`).join('')}</select>
         <label class="f">Spielart ${iBtn('mode')}</label>
         <div class="factions"><button type="button" class="fbtn" aria-pressed="true"><b>Standard</b>Kill Team</button><button type="button" class="fbtn" disabled><b>Narrativ</b>folgt</button></div>
-        ${['terrain', 'weather', 'nemesis'].map(k => `<div class="check"><input type="checkbox" id="w-${k}"${w[k] ? ' checked' : ''}><label for="w-${k}">${{ terrain: 'Gelände des Feldes gespielt', weather: 'Wetter/Bedingung gespielt', nemesis: 'Nemesis-Spiel' }[k]} <span class="muted">(+1 Ruhm)</span></label>${iBtn(k)}</div>`).join('')}`;
+        ${['terrain', 'nemesis'].map(k => `<div class="check"><input type="checkbox" id="w-${k}"${w[k] ? ' checked' : ''}><label for="w-${k}">${{ terrain: 'Geländebedingung des Feldes gespielt', nemesis: 'Nemesis-Spiel' }[k]} <span class="muted">(+1 Ruhm)</span></label>${iBtn(k)}</div>`).join('')}`;
     } else if (w.step === 3) {
       h = stepHead(3, 'Datum & Lager') + `<label class="f" for="w-date">Datum des Spiels</label><input id="w-date" type="date" value="${esc(w.date)}" max="${today()}">
         <label class="f" for="w-fa">Dein Lager (${esc(nick(w.me))})</label>
@@ -363,7 +376,7 @@
   function readWizard() {
     const w = W, v = id => { const el = $('#' + id); return el ? el.value : undefined; };
     if (w.step === 1) { w.nick = v('w-nick') || ''; w.code = v('w-code') || ''; }
-    if (w.step === 2) { w.opp = v('w-opp') || ''; ['terrain', 'weather', 'nemesis'].forEach(k => w[k] = $('#w-' + k).checked); }
+    if (w.step === 2) { w.opp = v('w-opp') || ''; ['terrain', 'nemesis'].forEach(k => w[k] = $('#w-' + k).checked); }
     if (w.step === 3) { w.date = v('w-date') || today(); w.fa = v('w-fa') || ''; w.fb_sel = v('w-fb') || w.fb_sel; }
     if (w.step === 4) { w.team_a = v('w-ta'); w.team_b = v('w-tb'); w.map = v('w-map'); w.crit_op = v('w-crit'); }
     if (w.step === 5) ['a', 'b'].forEach(s => ['tac', 'kill', 'primary', 'crit'].forEach(k => { const n = parseInt(v(`w-${s}_${k}`), 10); w[s + '_' + k] = isNaN(n) ? 0 : Math.max(0, Math.min(30, n)); }));
@@ -398,7 +411,7 @@
       const merge = list => { const m = {}; list.forEach(x => m[x.field] = (m[x.field] || 0) + x.kp); const out = []; Object.entries(m).forEach(([f, k]) => { while (k > 0) { const n = Math.min(4, k); out.push({ field: f, kp: n }); k -= n; } }); return out; };
       const placements = [...merge(w.alloc.a).map(x => ({ side: 'a', ...x })), ...merge(w.alloc.b).map(x => ({ side: 'b', ...x }))];
       const g = { opponent_id: w.opp, faction_a: w.fa, faction_b: fb(w), played_on: w.date, team_a: w.team_a, team_b: w.team_b, map: w.map, crit_op: w.crit_op,
-        terrain: w.terrain, weather: w.weather, nemesis: w.nemesis, a_tac: w.a_tac, a_kill: w.a_kill, a_primary: w.a_primary, a_crit: w.a_crit,
+        terrain: w.terrain, weather: false, nemesis: w.nemesis, a_tac: w.a_tac, a_kill: w.a_kill, a_primary: w.a_primary, a_crit: w.a_crit,
         b_tac: w.b_tac, b_kill: w.b_kill, b_primary: w.b_primary, b_crit: w.b_crit, placements };
       const r = await sb.rpc('submit_game', { p_nick: w.nick, p_code: w.code, g });
       if (r.error) { $('#w-next').disabled = false; return fail(errText(r.error)); }

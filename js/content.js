@@ -80,20 +80,35 @@ window.MAKRO_CONTENT = {
     'Die Stadt hält still, die Würfel nicht.',
     'Ausgeglichen? Unerträglich! Alle Mann an die Spieltische!'
   ],
+  // Secret Missions je Feld: Punkteschwellen (Entwurf 10.12.2026 – 20/30/40/50 oder 25/35/45)
+  missionTiers: [20, 30, 40, 50],
+  // Kurzbeschreibung je Feld (Infobox neben dem Namen), Schlüssel = Feldnummer, z. B. 'F4': 'Text …'
+  fieldIntro: {},
+  // Nemesis-System (Stand Gesprächsnotizen; offene Punkte stehen auf der Seite)
+  nemesis: {
+    intro: 'Wer immer wieder gegen denselben Gegner verliert, bekommt gegen diesen Nemesis Vorteile – damit Revanchen spannend bleiben. Ein Nemesis-Spiel bringt außerdem beiden Spielern +1 Ruhm.',
+    stages: [
+      ['Stufe 1', 'Ein kostenloser Reroll.'],
+      ['Stufe 2', 'Ein kostenloser Command Point.'],
+      ['Stufe 3', 'Ein zusätzlicher Ausrüstungsgegenstand.'],
+      ['Stufe 4', 'Siegpunkt-Vorsprung zu Spielbeginn.'],
+      ['Stufe 5', 'Einen Ploy des Gegners verbieten – du kennst seine Tricks.']
+    ],
+    open: ['Ab wie vielen Niederlagen gegen denselben Gegner beginnt welche Stufe?', 'Schließt jede Stufe die vorherigen ein?', 'Wie viele Siegpunkte Vorsprung gibt Stufe 4?']
+  },
   info: {
     mode: 'Standard = normales Kill-Team-Spiel. Narrativ = Story-Mission der Kampagne (folgt).',
-    terrain: 'Ihr habt das Gelände des Feldes aufgebaut (siehe Feldeffekt). Gibt beiden Spielern +1 Ruhm.',
-    weather: 'Ihr habt die Bedingung des Feldes gespielt. Gibt beiden Spielern +1 Ruhm.',
+    terrain: 'Ihr habt mit der Geländebedingung des Feldes gespielt (siehe Feldeffekte). Gibt beiden Spielern +1 Ruhm.',
     nemesis: 'Ihr habt ein Nemesis-Spiel gespielt. Gibt beiden Spielern +1 Ruhm.',
     kp: 'Kampagnenpunkte (KP): 5 Siegpunkte = 1 KP, der Sieger bekommt +1. KP setzt ihr in Kartenfelder.',
-    rp: 'Ruhm: Primary-Op-Punkte 1:1 plus je +1 für Gelände, Wetter und Nemesis. Wird für spätere Boni gesammelt.',
+    rp: 'Ruhm: Primary-Op-Punkte 1:1 plus je +1 für Geländebedingung und Nemesis. Wird für spätere Boni gesammelt.',
     field: 'Setze 1–4 KP pro Feld. Wiederholen, bis alle verbraucht sind. Die Farbe mit den meisten KP hält das Feld.'
   },
   faq: [
     ['Wie trage ich ein Spiel ein?', 'Tippe auf „Spiel eintragen“. Du brauchst deinen Nickname und deinen Zugangscode von der Spielleitung. Einer der beiden Spieler trägt das Spiel für beide ein.'],
     ['Was sind Kampagnenpunkte (KP)?', 'Je 5 Siegpunkte gibt es 1 KP, der Sieger bekommt +1. KP setzt du auf Kartenfelder – 1 bis 4 pro Feld. Die Farbe mit den meisten KP auf einem Feld hält es.'],
-    ['Was ist Ruhm?', 'Deine Primary-Op-Punkte zählen 1:1 als Ruhm. Dazu je +1 für beide Spieler, wenn ihr Gelände, Wetter oder Nemesis gespielt habt. Ruhm wird für spätere Boni gesammelt.'],
-    ['Wie funktioniert das Nemesis-System?', 'Ein Nemesis-Spiel bringt beiden Spielern +1 Ruhm. Die ausführlichen Nemesis-Regeln trägt die Spielleitung hier nach.'],
+    ['Was ist Ruhm?', 'Deine Primary-Op-Punkte zählen 1:1 als Ruhm. Dazu je +1 für beide Spieler, wenn ihr mit der Geländebedingung des Feldes oder ein Nemesis-Spiel gespielt habt. Ruhm wird für spätere Boni gesammelt.'],
+    ['Wie funktioniert das Nemesis-System?', 'Ein Nemesis-Spiel bringt beiden Spielern +1 Ruhm. Alles Weitere steht auf der Seite „Nemesis“.'],
     ['Welche Lager gibt es?', 'Blau = Diener des Imperators, Rot = Helden der Revolution. In jedem Spiel treten zwei verschiedene Lager an.'],
     ['Warum wird mein Spiel abgelehnt?', 'Dieselben zwei Spieler mit denselben Lagern dürfen nur einmal in 48 Stunden melden. Eine Revanche mit getauschten Lagern ist erlaubt.'],
     ['Was bedeuten die Felder mit Fragezeichen?', 'Diese Felder sind noch verdeckt oder gesperrt. Die Spielleitung öffnet sie im Laufe der Kampagne.'],
