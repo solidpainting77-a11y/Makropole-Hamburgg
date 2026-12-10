@@ -80,6 +80,19 @@ window.MAKRO_CONTENT = {
     'Die Stadt hält still, die Würfel nicht.',
     'Ausgeglichen? Unerträglich! Alle Mann an die Spieltische!'
   ],
+  // Servitor-Lagebericht (Newsletter-Muster, Entwurf 10.12.2026)
+  report: {
+    campaignStart: '2027-01-08',   // Kickoff (Killteam-Freitag)
+    periodDays: 14,                // Zeitraum der Statistik = eine Kampagnenrunde
+    mapUrl: 'https://solidpainting77-a11y.github.io/Makropole-Hamburgg/',
+    mottos: [
+      'LASST DIE WAFFEN NICHT RUHEN. NÄCHSTE RUNDE IST ALLES ANDERS.',
+      'ZURÜCK IN DIE SCHÜTZENGRÄBEN. ES GIBT NOCH VIEL ZU TUN.',
+      'KÄMPFT MIT FRISCHEM MUT. JEDES FELD ZÄHLT.',
+      'DER FEIND SCHLÄFT NICHT. IHR AUCH NICHT.',
+      'MEHR GEBIET. MEHR RUHM. KEINE AUSREDEN.'
+    ]
+  },
   // Secret Missions je Feld: Punkteschwellen (Entwurf 10.12.2026 – 20/30/40/50 oder 25/35/45)
   missionTiers: [20, 30, 40, 50],
   // Kurzbeschreibung je Feld (Infobox neben dem Namen), Schlüssel = Feldnummer, z. B. 'F4': 'Text …'

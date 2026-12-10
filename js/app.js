@@ -72,9 +72,9 @@
   // ---------- Navigation ----------
   const ROUTES = [
     ['karte', 'Karte'], ['eintragen', 'Spiel eintragen'], ['felder', 'Feldeffekte'], ['ergebnisse', 'Ergebnisse'],
-    ['ranking', 'Ranking'], ['spieler', 'Spieler'], ['missionen', 'Missionen'], ['nemesis', 'Nemesis'], ['faq', 'FAQ'], ['spielleiter', 'Spielleitung']
+    ['ranking', 'Ranking'], ['spieler', 'Spieler'], ['missionen', 'Missionen'], ['bericht', 'Lagebericht'], ['nemesis', 'Nemesis'], ['faq', 'FAQ'], ['spielleiter', 'Spielleitung']
   ];
-  const BOTTOM = [['karte', 'Karte'], ['eintragen', '+ Spiel'], ['ergebnisse', 'Ergebnisse'], ['ranking', 'Ranking'], ['felder', 'Felder'], ['spieler', 'Spieler'], ['missionen', 'Missionen'], ['nemesis', 'Nemesis'], ['faq', 'FAQ'], ['spielleiter', 'SL']];
+  const BOTTOM = [['karte', 'Karte'], ['eintragen', '+ Spiel'], ['ergebnisse', 'Ergebnisse'], ['ranking', 'Ranking'], ['felder', 'Felder'], ['spieler', 'Spieler'], ['missionen', 'Missionen'], ['bericht', 'Bericht'], ['nemesis', 'Nemesis'], ['faq', 'FAQ'], ['spielleiter', 'SL']];
   function renderNav(cur) {
     $('#sidenav').innerHTML = BOTTOM.map(([k, l]) => `<a href="#/${k}"${k === cur ? ' aria-current="page"' : ''}>${l}</a>`).join('');
     $('#bottomnav').innerHTML = BOTTOM.map(([k, l]) => `<a href="#/${k}"${k === cur ? ' aria-current="page"' : ''}>${l}</a>`).join('');
@@ -86,7 +86,7 @@
     app.classList.remove('wide');
     if (!S.loaded) return;
     if (S.loadError && r !== 'spielleiter') { app.innerHTML = `<h1 class="title">Verbindung gestört</h1><div class="panel"><p class="err">${esc(S.loadError)}</p><p class="muted">Die Datenbank antwortet nicht. Falls die Kampagne länger pausiert war, muss die Spielleitung das Supabase-Projekt wieder starten.</p></div>`; return; }
-    ({ karte: viewMap, eintragen: viewWizard, felder: viewFields, ergebnisse: viewResults, ranking: viewRanking, spieler: viewPlayers, missionen: viewMissions, nemesis: viewNemesis, faq: viewFaq, spielleiter: viewGM })[r]();
+    ({ karte: viewMap, eintragen: viewWizard, felder: viewFields, ergebnisse: viewResults, ranking: viewRanking, spieler: viewPlayers, missionen: viewMissions, bericht: viewReport, nemesis: viewNemesis, faq: viewFaq, spielleiter: viewGM })[r]();
     window.scrollTo(0, 0);
   }
 
@@ -268,6 +268,69 @@
     app.innerHTML = `<h1 class="title">Missionen</h1><p class="lead">Jedes Feld hat vier Secret Missions. Sie werden freigeschaltet, sobald auf dem Feld genug Punkte liegen (${(T.missionTiers || []).join(' / ')}). Jede Mission gibt es dann als 1–2-seitiges A4-PDF mit Story, Karte und Missionsregeln.</p>
       <div class="panel"><h3>Funkstille</h3><p>Das Oberkommando hat noch keine Mission freigegeben. Haltet die Vox-Kanäle offen.</p>
       ${C.discordUrl ? `<a class="btn" href="${esc(C.discordUrl)}" target="_blank" rel="noopener">Zum Discord</a>` : `<button class="btn" disabled>Discord-Link folgt</button>`}</div>`;
+  }
+  // ---------- Servitor-Lagebericht (Newsletter) ----------
+  // Baut den Bericht aus den Spieldaten. Muster: claude/newsletter-muster.md im Projekt.
+  function buildReport() {
+    const R = T.report, DAY = 864e5, now = new Date();
+    const start = new Date(R.campaignStart + 'T00:00:00');
+    const days = Math.floor((now - start) / DAY);
+    const since = new Date(now.getTime() - R.periodDays * DAY);
+    const gameTime = {}; S.games.forEach(g => gameTime[g.id] = new Date(g.created_at));
+    // Kontrolle vor dem Zeitraum und jetzt
+    const ctrlAt = before => { const c = {}; S.placements.forEach(p => { const t = gameTime[p.game_id]; if (!t || (before && t >= since)) return; (c[p.field_id] = c[p.field_id] || {})[p.faction] = (c[p.field_id][p.faction] || 0) + p.kp; }); return c; };
+    const own = c => { if (!c) return null; const best = Math.max(0, ...FKEYS.map(k => c[k] || 0)); if (!best) return null; const top = FKEYS.filter(k => (c[k] || 0) === best); return top.length > 1 ? 'umkaempft' : top[0]; };
+    const sum = c => FKEYS.reduce((s, k) => s + ((c || {})[k] || 0), 0);
+    const old = ctrlAt(true), cur = ctrlAt(false);
+    const t = tally(), held = FKEYS.reduce((s, k) => s + t[k], 0);
+    const best = Math.max(...FKEYS.map(k => t[k])), leaders = FKEYS.filter(k => t[k] === best);
+    const lead = !held ? 'KEINE. DIE STADT GEHÖRT NIEMANDEM.' : leaders.length > 1 ? 'GLEICHSTAND. ' + leaders.map(k => fShort(k).toUpperCase()).join(' = ') + '.' : fName(leaders[0]).toUpperCase() + ' (' + fShort(leaders[0]).toUpperCase() + ').';
+    const recent = S.games.filter(g => new Date(g.created_at) >= since);
+    // Statistik des Zeitraums
+    const fieldKp = {}, agent = {};
+    S.placements.forEach(p => { const tt = gameTime[p.game_id]; if (tt && tt >= since) fieldKp[p.field_id] = (fieldKp[p.field_id] || 0) + p.kp; });
+    recent.forEach(g => [g.player_a, g.player_b].forEach(id => agent[id] = (agent[id] || 0) + 1));
+    const hot = Object.entries(fieldKp).sort((a, b) => b[1] - a[1])[0];
+    const top = Object.entries(agent).sort((a, b) => b[1] - a[1])[0];
+    const big = recent.filter(g => g.winner).map(g => ({ g, d: Math.abs(g.vp_a - g.vp_b) })).sort((a, b) => b.d - a.d)[0];
+    const fname = id => { const f = S.fields[id]; return M.label(id) + (f && f.visibility === 'offen' ? ' ' + f.name.toUpperCase() : ''); };
+    // Besondere Vorkommnisse
+    const ev = [];
+    M.KEYS.forEach(k => { const a = own(old[k]), b = own(cur[k]); if (b && b !== 'umkaempft' && a !== b) ev.push(`FELD ${fname(k)} FÄLLT AN ${fShort(b).toUpperCase()}.`); else if (b === 'umkaempft' && a && a !== 'umkaempft') ev.push(`FELD ${fname(k)} IST NUN UMKÄMPFT.`); });
+    M.KEYS.forEach(k => { const a = sum(old[k]), b = sum(cur[k]); (T.missionTiers || []).forEach((tier, i) => { if (a < tier && b >= tier) ev.push(`SECRET MISSION ${i + 1} AUF FELD ${fname(k)} FREIGESCHALTET.`); }); });
+    const narr = recent.filter(g => g.mode && g.mode !== 'standard').length;
+    if (narr) ev.push(`${narr} NARRATIVE ${narr === 1 ? 'MISSION' : 'MISSIONEN'} ABGESCHLOSSEN.`);
+    const nr = Math.max(1, Math.floor(days / R.periodDays) + 1);
+    const L = [];
+    L.push(['h', '+++ SERVITOR-ÜBERTRAGUNG +++']);
+    L.push(['h', `+++ MAKROPOLE HAMBURGG // LAGEBERICHT ${String(nr).padStart(3, '0')} +++`]);
+    L.push(['l', `DATUM: ${fmtDate(today())}`]);
+    L.push(['s', 'KAMPAGNENSTATUS']);
+    if (days < 0) L.push(['l', `ZUSTAND: BEREITSCHAFT. START IN ${-days} TERRANISCHEN UMDREHUNGEN.`]);
+    else L.push(['l', `ZUSTAND: AKTIV. ${days} TERRANISCHE UMDREHUNGEN. RUNDE ${nr}.`]);
+    L.push(['l', `FELDER EROBERT: ${held} VON ${M.KEYS.length}.`]);
+    L.push(['l', FKEYS.map(k => `${fShort(k).toUpperCase()} ${t[k]}`).join(' // ') + ` // UMKÄMPFT ${t.umkaempft}`]);
+    L.push(['l', `FÜHRENDE FRAKTION: ${lead}`]);
+    L.push(['s', `DATEN DER LETZTEN ${R.periodDays} UMDREHUNGEN`]);
+    L.push(['l', `EINSÄTZE GEMELDET: ${recent.length}.`]);
+    L.push(['l', hot ? `HEISSESTES FELD: ${fname(hot[0])}. ${hot[1]} KP GESETZT.` : 'HEISSESTES FELD: KEINE DATEN.']);
+    L.push(['l', top ? `AKTIVSTER AGENT: ${nick(top[0]).toUpperCase()}. ${top[1]} ${top[1] === 1 ? 'EINSATZ' : 'EINSÄTZE'}.` : 'AKTIVSTER AGENT: KEINE DATEN.']);
+    if (big) L.push(['l', `HÄRTESTER SIEG: ${nick(big.g.winner).toUpperCase()}. ${Math.max(big.g.vp_a, big.g.vp_b)}:${Math.min(big.g.vp_a, big.g.vp_b)} SIEGPUNKTE.`]);
+    L.push(['s', 'BESONDERE VORKOMMNISSE']);
+    (ev.length ? ev : ['KEINE BESONDEREN VORKOMMNISSE.']).forEach(e => L.push(['l', e]));
+    L.push(['s', 'DAS SCHLACHTFELD HAT SICH VERÄNDERT']);
+    L.push(['l', `BETRACHTET DIE NEUE KARTE: ${R.mapUrl}`]);
+    L.push(['h', `+++ ${R.mottos[nr % R.mottos.length]} +++`]);
+    L.push(['h', '+++ ÜBERTRAGUNG ENDE +++']);
+    return L;
+  }
+  function reportText(L) { return L.map(([k, x]) => k === 's' ? `\n>> ${x}` : k === 'l' ? `> ${x}` : x).join('\n'); }
+  function viewReport() {
+    const L = buildReport();
+    app.innerHTML = `<h1 class="title">Lagebericht</h1><p class="lead">Wird automatisch aus den eingetragenen Spielen erstellt – Vorlage für Newsletter, Discord und Website.</p>
+      <div class="servitor" role="document" aria-label="Servitor-Lagebericht">${L.map(([k, x]) => k === 'h' ? `<div class="sv-h">${esc(x)}</div>` : k === 's' ? `<div class="sv-s">&gt;&gt; ${esc(x)}</div>` : `<div class="sv-l">&gt; ${esc(x)}</div>`).join('')}<span class="blink">_</span></div>
+      <div class="cta-row"><button class="btn" id="rep-copy" type="button">Text kopieren</button></div>`;
+    $('#rep-copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(reportText(L)); toast('Bericht kopiert'); } catch (e) { toast('Kopieren nicht möglich'); } });
   }
   function viewNemesis() {
     const N = T.nemesis;

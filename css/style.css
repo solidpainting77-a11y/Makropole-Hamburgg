@@ -213,3 +213,9 @@ footer.foot { text-align: center; color: var(--dim); font-family: var(--pix); fo
 dl.nem { display: grid; grid-template-columns: max-content 1fr; gap: 6px 14px; margin: 0; }
 dl.nem dt { font-family: var(--pix); font-size: 20px; color: var(--amber); }
 dl.nem dd { margin: 0; }
+
+/* Servitor-Lagebericht */
+.servitor { font-family: var(--pix); font-size: 21px; line-height: 1.25; color: var(--green); background: #020402; border: 2px solid var(--line2); border-radius: 4px; padding: 18px 20px; text-shadow: 0 0 6px rgba(77,255,106,.35); letter-spacing: .03em; overflow-wrap: anywhere; }
+.servitor .sv-h { color: var(--amber); }
+.servitor .sv-s { margin-top: 14px; color: #c8ffb0; }
+.servitor .sv-l { padding-left: 1ch; }
