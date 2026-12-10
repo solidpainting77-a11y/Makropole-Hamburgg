@@ -8,13 +8,27 @@ create table if not exists public.admins (
   user_id uuid primary key references auth.users(id) on delete cascade
 );
 
+-- Fraktionen: neue Fraktion = eine Zeile hier + eine Zeile in js/content.js
+create table if not exists public.factions (
+  key text primary key,                -- z. B. blau, rot
+  name text not null,
+  active boolean not null default true
+);
+insert into public.factions (key, name) values
+  ('blau','Diener des Imperators'),
+  ('rot','Helden der Revolution')
+on conflict (key) do nothing;
+alter table public.factions enable row level security;
+drop policy if exists factions_read on public.factions;
+create policy factions_read on public.factions for select using (true);
+
 create table if not exists public.fields (
   id text primary key,                 -- axiale Koordinate "q,s"
   label text not null unique,          -- Rasterfeld, z. B. F4
   name text not null,
   loc text not null,
   sprite text not null,
-  hq text,                             -- rot / blau / gruen
+  hq text,                             -- Schlüssel aus public.factions (blau / rot)
   is_heart boolean not null default false,
   category text,
   condition text,
@@ -171,7 +185,9 @@ begin
     raise exception 'Gegner ungültig';
   end if;
   fa := g->>'faction_a'; fb := g->>'faction_b';
-  if fa not in ('blau','rot') or fb not in ('blau','rot') or fa = fb then
+  if fa is null or fb is null or fa = fb
+     or not exists (select 1 from public.factions where key = fa and active)
+     or not exists (select 1 from public.factions where key = fb and active) then
     raise exception 'Es müssen zwei verschiedene Lager spielen';
   end if;
   if exists (select 1 from public.games x where x.created_at > now() - interval '48 hours' and (

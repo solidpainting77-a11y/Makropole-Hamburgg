@@ -13,7 +13,6 @@
   --amber: #ffc24a;
   --blau: #4a86d0;
   --rot: #d0433b;
-  --gruen: #6aa83a;
   --danger: #ff6b5e;
   --mono: 'IBM Plex Mono', ui-monospace, Menlo, Consolas, monospace;
   --pix: 'VT323', 'IBM Plex Mono', monospace;
@@ -81,7 +80,7 @@ h3 { font-family: var(--pix); font-weight: 400; font-size: 24px; color: var(--am
 .sitrep .quote::before { content: '» Oberkommando: '; color: var(--dim); }
 .score { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; font-family: var(--pix); font-size: 20px; }
 .score span { padding: 0 8px; border: 1.5px solid var(--line2); }
-.f-blau { color: var(--blau) !important; } .f-rot { color: var(--rot) !important; } .f-gruen { color: var(--gruen) !important; }
+.f-blau { color: var(--blau) !important; } .f-rot { color: var(--rot) !important; }
 
 .ticker { overflow: hidden; border-block: 1.5px dashed var(--line2); margin: 10px 0; white-space: nowrap; font-family: var(--pix); font-size: 20px; color: var(--amber); }
 .ticker-track { display: inline-block; padding: 4px 0; }

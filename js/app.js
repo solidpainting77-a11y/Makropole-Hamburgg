@@ -10,6 +10,12 @@
   const $$ = (s, el) => Array.from((el || document).querySelectorAll(s));
   const fName = f => (T.factions[f] && T.factions[f].name) || f;
   const fShort = f => (T.factions[f] && T.factions[f].short) || f;
+  // Alle Fraktionen kommen aus content.js – neue Fraktion dort ergänzen, Rest folgt automatisch.
+  const FKEYS = Object.keys(T.factions);
+  (function factionStyles() {
+    const css = FKEYS.map(k => { const c = T.factions[k].color || '#c9a45c'; return `:root{--${k}:${c}} .f-${k}{color:var(--${k}) !important}`; }).join('\n');
+    const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
+  })();
   const fmtDate = d => { if (!d) return ''; const [y, m, dd] = String(d).slice(0, 10).split('-'); return dd + '.' + m + '.' + y; };
   const today = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
   function toast(msg) { const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg; document.body.appendChild(t); setTimeout(() => t.remove(), 2600); }
@@ -43,22 +49,22 @@
 
   function owner(id) {
     const c = S.control[id]; if (!c) return null;
-    const b = c.blau || 0, r = c.rot || 0;
-    if (b === 0 && r === 0) return null;
-    if (b === r) return 'umkaempft';
-    return b > r ? 'blau' : 'rot';
+    const best = Math.max(0, ...FKEYS.map(k => c[k] || 0));
+    if (best === 0) return null;
+    const top = FKEYS.filter(k => (c[k] || 0) === best);
+    return top.length > 1 ? 'umkaempft' : top[0];
   }
   function mapState(sel, gm, dim) {
     const fields = {};
     const src = gm && S.adminFields ? S.adminFields : S.fieldList;
     src.forEach(x => {
       const o = owner(x.id);
-      fields[x.id] = { sprite: x.sprite, hq: x.hq, heart: x.is_heart, visibility: x.visibility, hidden: x.visibility !== 'offen', owner: (o === 'blau' || o === 'rot') ? o : null };
+      fields[x.id] = { sprite: x.sprite, hq: x.hq, heart: x.is_heart, visibility: x.visibility, hidden: x.visibility !== 'offen', owner: FKEYS.includes(o) ? o : null };
     });
     return { fields, sel, gm, dim };
   }
   function tally() {
-    const t = { blau: 0, rot: 0, umkaempft: 0 };
+    const t = { umkaempft: 0 }; FKEYS.forEach(k => t[k] = 0);
     M.KEYS.forEach(k => { const o = owner(k); if (o) t[o]++; });
     return t;
   }
@@ -88,18 +94,20 @@
   function sitrep() {
     const t = tally();
     let head, quote, cls = '';
-    if (t.blau === t.rot) {
+    const best = Math.max(...FKEYS.map(k => t[k]));
+    const leaders = FKEYS.filter(k => t[k] === best);
+    if (leaders.length > 1) {
       head = 'Gleichstand an allen Fronten!';
       quote = T.tie[Math.floor(Math.random() * T.tie.length)];
     } else {
-      const lead = t.blau > t.rot ? 'blau' : 'rot';
+      const lead = leaders[0];
       cls = 'f-' + lead;
       head = `Die ${fName(lead)} liegen vorne!`;
       quote = T.lead[Math.floor(Math.random() * T.lead.length)].replace(/\[Führende\]/g, fName(lead));
     }
     return `<section class="panel sitrep" aria-label="Lagebericht"><span class="tag">LAGEBERICHT</span>
       <div class="head ${cls}">${esc(head)}</div><p class="quote">${esc(quote)}</p>
-      <div class="score"><span class="f-blau">Blau ${t.blau}</span><span class="f-rot">Rot ${t.rot}</span><span class="muted">Umkämpft ${t.umkaempft}</span><span class="muted">Spiele ${S.games.length}</span></div></section>`;
+      <div class="score">${FKEYS.map(k => `<span class="f-${k}">${esc(fShort(k))} ${t[k]}</span>`).join('')}<span class="muted">Umkämpft ${t.umkaempft}</span><span class="muted">Spiele ${S.games.length}</span></div></section>`;
   }
   function tickerItems() {
     const items = S.games.slice(0, 3).map(g => {
@@ -129,10 +137,11 @@
     if (!id) return `<div class="name">Feld antippen</div><p class="muted">Am Rand stehen Buchstabe und Zahl: so liest du die Feldnummer ab, z. B. F4 für das Herz der Stadt.</p>`;
     const src = gm && S.adminFields ? S.adminFields.find(x => x.id === id) : S.fields[id];
     const label = M.label(id);
-    const c = S.control[id] || {}, b = c.blau || 0, r = c.rot || 0, tot = b + r;
+    const c = S.control[id] || {}, tot = FKEYS.reduce((s, k) => s + (c[k] || 0), 0);
     const o = owner(id);
-    const ctrl = tot ? `<div class="bars" aria-label="Blau ${b} KP, Rot ${r} KP"><i style="width:${b / tot * 100}%;background:var(--blau)"></i><i style="width:${r / tot * 100}%;background:var(--rot)"></i></div>
-      <p class="muted" style="margin:4px 0 0">Blau ${b} KP · Rot ${r} KP · ${o === 'umkaempft' ? 'umkämpft' : 'gehalten von ' + esc(fName(o))}</p>` : `<p class="muted" style="margin:6px 0 0">Noch keine Kampagnenpunkte gesetzt.</p>`;
+    const kpTxt = FKEYS.map(k => `${esc(fShort(k))} ${c[k] || 0} KP`).join(' · ');
+    const ctrl = tot ? `<div class="bars" aria-label="${kpTxt}">${FKEYS.map(k => `<i style="width:${(c[k] || 0) / tot * 100}%;background:var(--${k})"></i>`).join('')}</div>
+      <p class="muted" style="margin:4px 0 0">${kpTxt} · ${o === 'umkaempft' ? 'umkämpft' : 'gehalten von ' + esc(fName(o))}</p>` : `<p class="muted" style="margin:6px 0 0">Noch keine Kampagnenpunkte gesetzt.</p>`;
     if (!src || (!gm && src.visibility !== 'offen')) {
       return `<div class="code">${label}</div><div class="name">${src && src.visibility === 'gesperrt' ? 'Gesperrtes Feld' : 'Verdecktes Feld'}</div>
         <div class="loc">Niemand weiß, was hier lauert. Die Spielleitung öffnet es im Laufe der Kampagne.</div>${ctrl}`;
@@ -165,9 +174,9 @@
   }
   function mapBlock(withChips) {
     return `<div class="mapwrap"><div>
-      ${withChips ? `<div class="chips" role="group" aria-label="Karte filtern">${[['alle', 'Alle'], ['blau', 'Blau'], ['rot', 'Rot'], ['umkaempft', 'Umkämpft'], ['effekt', 'Mit Effekt']].map(([k, l]) => `<button class="chip" data-filter="${k}" aria-pressed="${mapFilter === k}">${l}</button>`).join('')}</div>` : ''}
+      ${withChips ? `<div class="chips" role="group" aria-label="Karte filtern">${[['alle', 'Alle'], ...FKEYS.map(k => [k, fShort(k)]), ['umkaempft', 'Umkämpft'], ['effekt', 'Mit Effekt']].map(([k, l]) => `<button class="chip" data-filter="${k}" aria-pressed="${mapFilter === k}">${l}</button>`).join('')}</div>` : ''}
       <div class="mapframe"><canvas class="map-canvas" width="${M.W}" height="${M.H}" aria-label="Kampagnenkarte von Hamburgg mit 31 Hexfeldern. Feld antippen für Details."></canvas>${gridHTML()}</div>
-      <div class="legend"><span><b style="background:var(--blau)"></b>Blau hält</span><span><b style="background:var(--rot)"></b>Rot hält</span><span><b style="background:#c9a45c"></b>neutral</span><span><b style="background:#f2d24a"></b>Herz</span><span><b style="background:#6b5a38"></b>verdeckt / gesperrt</span></div>
+      <div class="legend">${FKEYS.map(k => `<span><b style="background:var(--${k})"></b>${esc(fShort(k))} hält</span>`).join('')}<span><b style="background:#c9a45c"></b>neutral</span><span><b style="background:#f2d24a"></b>Herz</span><span><b style="background:#6b5a38"></b>verdeckt / gesperrt</span></div>
       </div><div class="panel fieldinfo" aria-live="polite"></div></div>`;
   }
   function viewMap() {
@@ -261,7 +270,7 @@
   let W = null;
   function newWizard() {
     return { step: 1, nick: '', code: '', me: null, opp: '', mode: 'standard', terrain: false, weather: false, nemesis: false,
-      date: today(), fa: '', team_a: '', team_b: '', map: '', crit_op: '',
+      date: today(), fa: '', fb_sel: '', team_a: '', team_b: '', map: '', crit_op: '',
       a_tac: 0, a_kill: 0, a_primary: 0, a_crit: 0, b_tac: 0, b_kill: 0, b_primary: 0, b_crit: 0,
       alloc: { a: [], b: [] }, result: null, error: '' };
   }
@@ -271,7 +280,8 @@
     const bonus = (w.terrain ? 1 : 0) + (w.weather ? 1 : 0) + (w.nemesis ? 1 : 0);
     return { vpa, vpb, win, kpa: Math.floor(vpa / 5) + (win === 'a' ? 1 : 0), kpb: Math.floor(vpb / 5) + (win === 'b' ? 1 : 0), rpa: +w.a_primary + bonus, rpb: +w.b_primary + bonus, bonus };
   }
-  const fb = w => w.fa === 'blau' ? 'rot' : w.fa === 'rot' ? 'blau' : '';
+  // Gegnerlager: bei genau einer übrigen Fraktion automatisch, sonst aus dem zweiten Dropdown
+  const fb = w => { if (!w.fa) return ''; const rest = FKEYS.filter(k => k !== w.fa); return rest.length === 1 ? rest[0] : (rest.includes(w.fb_sel) ? w.fb_sel : ''); };
   const iBtn = key => `<button type="button" class="info-i" data-info="${key}" aria-label="Erklärung">i</button>`;
   function stepHead(n, title) {
     const labels = ['Kennung', 'Spiel', 'Datum & Lager', 'Spieldaten', 'Punkte', 'Ergebnis', 'Felder ' + nick(W.me), 'Felder ' + nick(W.opp), 'Senden'];
@@ -293,9 +303,15 @@
         ${['terrain', 'weather', 'nemesis'].map(k => `<div class="check"><input type="checkbox" id="w-${k}"${w[k] ? ' checked' : ''}><label for="w-${k}">${{ terrain: 'Gelände des Feldes gespielt', weather: 'Wetter/Bedingung gespielt', nemesis: 'Nemesis-Spiel' }[k]} <span class="muted">(+1 Ruhm)</span></label>${iBtn(k)}</div>`).join('')}`;
     } else if (w.step === 3) {
       h = stepHead(3, 'Datum & Lager') + `<label class="f" for="w-date">Datum des Spiels</label><input id="w-date" type="date" value="${esc(w.date)}" max="${today()}">
-        <label class="f">Dein Lager (${esc(nick(w.me))})</label>
-        <div class="factions">${['blau', 'rot'].map(f => `<button type="button" class="fbtn f-${f}" data-fa="${f}" aria-pressed="${w.fa === f}"><b>${fShort(f)}</b>${esc(fName(f))}</button>`).join('')}</div>
-        <p class="muted mt">${w.fa ? `${esc(nick(w.opp))} spielt damit automatisch <b class="f-${fb(w)}">${fShort(fb(w))}</b>.` : 'Es treten immer zwei verschiedene Lager an.'}</p>`;
+        <label class="f" for="w-fa">Dein Lager (${esc(nick(w.me))})</label>
+        <select id="w-fa" class="${w.fa ? 'f-' + w.fa : ''}"><option value="">– Lager wählen –</option>${FKEYS.map(f => `<option value="${f}"${w.fa === f ? ' selected' : ''}>${esc(fShort(f))} – ${esc(fName(f))}</option>`).join('')}</select>
+        ${(() => {
+          const rest = FKEYS.filter(k => k !== w.fa);
+          if (!w.fa) return '<p class="muted mt">Es treten immer zwei verschiedene Lager an.</p>';
+          if (rest.length === 1) return `<p class="muted mt">${esc(nick(w.opp))} spielt damit automatisch <b class="f-${fb(w)}">${esc(fShort(fb(w)))}</b>.</p>`;
+          return `<label class="f" for="w-fb">Lager von ${esc(nick(w.opp))}</label>
+            <select id="w-fb" class="${fb(w) ? 'f-' + fb(w) : ''}"><option value="">– Lager wählen –</option>${rest.map(f => `<option value="${f}"${fb(w) === f ? ' selected' : ''}>${esc(fShort(f))} – ${esc(fName(f))}</option>`).join('')}</select>`;
+        })()}`;
     } else if (w.step === 4) {
       h = stepHead(4, 'Spieldaten') + `<div class="row2"><div><label class="f" for="w-ta">Dein Kill Team</label><input id="w-ta" value="${esc(w.team_a)}" maxlength="80"></div>
         <div><label class="f" for="w-tb">Kill Team ${esc(nick(w.opp))}</label><input id="w-tb" value="${esc(w.team_b)}" maxlength="80"></div></div>
@@ -347,7 +363,7 @@
     const w = W, v = id => { const el = $('#' + id); return el ? el.value : undefined; };
     if (w.step === 1) { w.nick = v('w-nick') || ''; w.code = v('w-code') || ''; }
     if (w.step === 2) { w.opp = v('w-opp') || ''; ['terrain', 'weather', 'nemesis'].forEach(k => w[k] = $('#w-' + k).checked); }
-    if (w.step === 3) { w.date = v('w-date') || today(); }
+    if (w.step === 3) { w.date = v('w-date') || today(); w.fa = v('w-fa') || ''; w.fb_sel = v('w-fb') || w.fb_sel; }
     if (w.step === 4) { w.team_a = v('w-ta'); w.team_b = v('w-tb'); w.map = v('w-map'); w.crit_op = v('w-crit'); }
     if (w.step === 5) ['a', 'b'].forEach(s => ['tac', 'kill', 'primary', 'crit'].forEach(k => { const n = parseInt(v(`w-${s}_${k}`), 10); w[s + '_' + k] = isNaN(n) ? 0 : Math.max(0, Math.min(30, n)); }));
   }
@@ -364,6 +380,7 @@
     if (w.step === 2 && !w.opp) return fail('Bitte einen Gegner wählen.');
     if (w.step === 3) {
       if (!w.fa) return fail('Bitte dein Lager wählen.');
+      if (!fb(w)) return fail('Bitte das Lager deines Gegners wählen.');
       if (w.date > today()) return fail('Das Datum liegt in der Zukunft.');
       const dup = S.games.find(g => Date.now() - new Date(g.created_at).getTime() < 48 * 3600e3 &&
         ((g.player_a === w.me && g.player_b === w.opp && g.faction_a === w.fa) || (g.player_a === w.opp && g.player_b === w.me && g.faction_a === fb(w))));
@@ -399,7 +416,7 @@
     }));
     const next = $('#w-next'); if (next) next.addEventListener('click', nextStep);
     const back = $('#w-back'); if (back) back.addEventListener('click', () => { readWizard(); w.step--; viewWizard(); });
-    $$('[data-fa]', app).forEach(b => b.addEventListener('click', () => { readWizard(); w.fa = b.dataset.fa; viewWizard(); }));
+    ['#w-fa', '#w-fb'].forEach(id => { const el = $(id, app); if (el) el.addEventListener('change', () => { readWizard(); viewWizard(); }); });
     const add = $('#w-add'); if (add) add.addEventListener('click', () => { const side = w.step === 7 ? 'a' : 'b'; w.alloc[side].push({ field: $('#w-field').value, kp: parseInt($('#w-kp').value, 10) }); viewWizard(); });
     $$('[data-del]', app).forEach(b => b.addEventListener('click', () => { const side = w.step === 7 ? 'a' : 'b'; w.alloc[side].splice(+b.dataset.del, 1); viewWizard(); }));
     const again = $('#w-again'); if (again) again.addEventListener('click', () => { const keep = { nick: w.nick }; W = newWizard(); W.nick = keep.nick; viewWizard(); });

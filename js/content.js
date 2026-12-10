@@ -1,7 +1,10 @@
 window.MAKRO_CONTENT = {
+  // Fraktionen: Neue Fraktion = hier eine Zeile ergänzen (Schlüssel klein, ohne Umlaute)
+  // und in Supabase in die Tabelle "factions" eintragen. Alles Weitere (Dropdowns, Karte,
+  // Lagebericht, Filter, Legende) baut sich daraus automatisch.
   factions: {
-    blau: { name: 'Diener des Imperators', short: 'Blau' },
-    rot: { name: 'Helden der Revolution', short: 'Rot' }
+    blau: { name: 'Diener des Imperators', short: 'Blau', color: '#4a86d0' },
+    rot: { name: 'Helden der Revolution', short: 'Rot', color: '#d0433b' }
   },
   lead: [
     'Das können wir uns niemals gefallen lassen!',
@@ -91,7 +94,7 @@ window.MAKRO_CONTENT = {
     ['Was sind Kampagnenpunkte (KP)?', 'Je 5 Siegpunkte gibt es 1 KP, der Sieger bekommt +1. KP setzt du auf Kartenfelder – 1 bis 4 pro Feld. Die Farbe mit den meisten KP auf einem Feld hält es.'],
     ['Was ist Ruhm?', 'Deine Primary-Op-Punkte zählen 1:1 als Ruhm. Dazu je +1 für beide Spieler, wenn ihr Gelände, Wetter oder Nemesis gespielt habt. Ruhm wird für spätere Boni gesammelt.'],
     ['Wie funktioniert das Nemesis-System?', 'Ein Nemesis-Spiel bringt beiden Spielern +1 Ruhm. Die ausführlichen Nemesis-Regeln trägt die Spielleitung hier nach.'],
-    ['Welche Lager gibt es?', 'Blau = Diener des Imperators, Rot = Helden der Revolution. In jedem Spiel treten zwei verschiedene Lager an. Ein drittes Lager (Grün) folgt.'],
+    ['Welche Lager gibt es?', 'Blau = Diener des Imperators, Rot = Helden der Revolution. In jedem Spiel treten zwei verschiedene Lager an.'],
     ['Warum wird mein Spiel abgelehnt?', 'Dieselben zwei Spieler mit denselben Lagern dürfen nur einmal in 48 Stunden melden. Eine Revanche mit getauschten Lagern ist erlaubt.'],
     ['Was bedeuten die Felder mit Fragezeichen?', 'Diese Felder sind noch verdeckt oder gesperrt. Die Spielleitung öffnet sie im Laufe der Kampagne.'],
     ['Wie funktionieren die Szenarien?', 'Jedes Feld hat eine Bedingung (Spalte „Feldeffekte“). Spielt ihr auf einem Feld, gelten dessen Regeln. Narrative Szenarien werden unter „Missionen“ veröffentlicht.']
