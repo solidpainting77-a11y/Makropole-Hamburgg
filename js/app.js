@@ -76,13 +76,14 @@
   ];
   const BOTTOM = [['karte', 'Karte'], ['eintragen', '+ Spiel'], ['ergebnisse', 'Ergebnisse'], ['ranking', 'Ranking'], ['felder', 'Felder'], ['spieler', 'Spieler'], ['missionen', 'Missionen'], ['faq', 'FAQ'], ['spielleiter', 'SL']];
   function renderNav(cur) {
-    $('#sidenav').innerHTML = ROUTES.map(([k, l]) => `<a href="#/${k}"${k === cur ? ' aria-current="page"' : ''}>${l}</a>`).join('');
+    $('#sidenav').innerHTML = BOTTOM.map(([k, l]) => `<a href="#/${k}"${k === cur ? ' aria-current="page"' : ''}>${l}</a>`).join('');
     $('#bottomnav').innerHTML = BOTTOM.map(([k, l]) => `<a href="#/${k}"${k === cur ? ' aria-current="page"' : ''}>${l}</a>`).join('');
   }
   function route() {
     const h = location.hash.replace(/^#\/?/, '').split('/')[0] || 'karte';
     const r = ROUTES.find(x => x[0] === h) ? h : 'karte';
     renderNav(r);
+    app.classList.remove('wide');
     if (!S.loaded) return;
     if (S.loadError && r !== 'spielleiter') { app.innerHTML = `<h1 class="title">Verbindung gestört</h1><div class="panel"><p class="err">${esc(S.loadError)}</p><p class="muted">Die Datenbank antwortet nicht. Falls die Kampagne länger pausiert war, muss die Spielleitung das Supabase-Projekt wieder starten.</p></div>`; return; }
     ({ karte: viewMap, eintragen: viewWizard, felder: viewFields, ergebnisse: viewResults, ranking: viewRanking, spieler: viewPlayers, missionen: viewMissions, faq: viewFaq, spielleiter: viewGM })[r]();
@@ -129,8 +130,8 @@
       h += `<span class="gl" data-row="${r.n}" style="top:${top};left:13px">${r.n}</span><span class="gl" data-row="${r.n}" style="top:${top};left:calc(100% - 13px)">${r.n}</span>`;
     });
     let svg = `<svg class="grid" viewBox="0 0 ${M.W} ${M.H}" preserveAspectRatio="none" aria-hidden="true">`;
-    M.COLS.forEach(c => svg += `<line data-col="${c.L}" x1="${c.x}" y1="0" x2="${c.x}" y2="${M.H}" stroke="#4dff6a" stroke-opacity=".07" stroke-width=".4"/>`);
-    M.ROWS.forEach(r => svg += `<line data-row="${r.n}" x1="0" y1="${r.y}" x2="${M.W}" y2="${r.y}" stroke="#4dff6a" stroke-opacity=".07" stroke-width=".4"/>`);
+    M.COLS.forEach(c => svg += `<line data-col="${c.L}" x1="${c.x}" y1="0" x2="${c.x}" y2="${M.H}" stroke="#4dff6a" stroke-opacity=".07" stroke-width=".8"/>`);
+    M.ROWS.forEach(r => svg += `<line data-row="${r.n}" x1="0" y1="${r.y}" x2="${M.W}" y2="${r.y}" stroke="#4dff6a" stroke-opacity=".07" stroke-width=".8"/>`);
     return h + svg + '</svg>';
   }
   function fieldInfoHTML(id, gm) {
@@ -172,20 +173,20 @@
     draw();
     return draw;
   }
-  function mapBlock(withChips) {
-    return `<div class="mapwrap"><div>
+  function mapBlock(withChips, sideTop) {
+    return `<div class="mapwrap${sideTop ? ' big' : ''}"><div class="mapcol">
       ${withChips ? `<div class="chips" role="group" aria-label="Karte filtern">${[['alle', 'Alle'], ...FKEYS.map(k => [k, fShort(k)]), ['umkaempft', 'Umkämpft'], ['effekt', 'Mit Effekt']].map(([k, l]) => `<button class="chip" data-filter="${k}" aria-pressed="${mapFilter === k}">${l}</button>`).join('')}</div>` : ''}
       <div class="mapframe"><canvas class="map-canvas" width="${M.W}" height="${M.H}" aria-label="Kampagnenkarte von Hamburgg mit 31 Hexfeldern. Feld antippen für Details."></canvas>${gridHTML()}</div>
       <div class="legend">${FKEYS.map(k => `<span><b style="background:var(--${k})"></b>${esc(fShort(k))} hält</span>`).join('')}<span><b style="background:#c9a45c"></b>neutral</span><span><b style="background:#f2d24a"></b>Herz</span><span><b style="background:#6b5a38"></b>verdeckt / gesperrt</span></div>
-      </div><div class="panel fieldinfo" aria-live="polite"></div></div>`;
+      </div><div class="sidecol">${sideTop || ''}<div class="panel fieldinfo" aria-live="polite"></div></div></div>`;
   }
   function viewMap() {
     const t = tickerItems();
-    app.innerHTML = `<h1 class="title"><small>Kill-Team-Kampagne</small>Makropole Hamburgg</h1>
-      ${sitrep()}
-      <div class="ticker" aria-label="Letzte Meldungen"><div class="ticker-track">${[...t, ...t].map(x => `<span>${esc(x)}</span>`).join('')}</div></div>
-      <div class="cta-row"><a class="btn primary big" href="#/eintragen">&gt; Spiel eintragen</a></div>
-      ${mapBlock(true)}
+    app.classList.add('wide');
+    app.innerHTML = `<h1 class="sr-only">Makropole Hamburgg – Kampagnenkarte</h1>
+      ${mapBlock(true, `${sitrep()}
+        <div class="ticker" aria-label="Letzte Meldungen"><div class="ticker-track">${[...t, ...t].map(x => `<span>${esc(x)}</span>`).join('')}</div></div>
+        <div class="cta-row"><a class="btn primary big" href="#/eintragen">&gt; Spiel eintragen</a></div>`)}
       <footer class="foot">The North Re-Rolls <span class="blink">_</span></footer>`;
     const draw = mountMap(app, { info: $('.fieldinfo', app), gm: false });
     $$('.chip', app).forEach(b => b.addEventListener('click', () => { mapFilter = b.dataset.filter; $$('.chip', app).forEach(x => x.setAttribute('aria-pressed', x === b)); draw(); }));

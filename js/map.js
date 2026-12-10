@@ -1,6 +1,7 @@
 // Pixel-Hexkarte von Hamburgg (aus der Kampagnenkarte vom 07.12.2026 übernommen)
 window.MakroMap = (function () {
-  const W = 190, H = 200, OX = 95, OY = 105, r = 20, S3 = Math.sqrt(3);
+  const K = 2; // Auflösung: Karte doppelt so fein, Symbole bleiben klein
+  const W = 190*K, H = 200*K, OX = 95*K, OY = 105*K, r = 20*K, S3 = Math.sqrt(3);
   const KEYS = ["0,0","-1,0","2,-2","-1,2","0,-1","1,-1","1,0","-1,1","0,1","1,-2","0,-2","-2,2","0,2","-2,0","2,0","-1,-1","2,-1","-2,1","1,1","1,-3","2,-3","3,-2","-1,-2","-2,-1","3,-1","-3,1","-3,2","2,1","1,2","-2,3","-1,3"];
   const FACTION = {};
   Object.entries((window.MAKRO_CONTENT || {}).factions || {}).forEach(([k, f]) => { FACTION[k] = f.color || '#c9a45c'; });
@@ -37,13 +38,20 @@ pit:["O.............O","Y.............Y","h...hhhhhhh...h","h..hdddddddh..h","..
 xen:["p...........p",".p..ppppp..p","..ppppppppp","..ppEpppEpp",".ppppppppppp",".pppKpKpKppp","..ppKpKpKpp","...ppppppp","..p.p...p.p",".p..p...p..p","p...p...p...p","hhhhhhhhhhhhh"],
 q:["...KKKKK...","..KK...KK..","..KK...KK..",".......KK..","......KK...",".....KK....",".....KK....","...........",".....KK....",".....KK....","..........."]};
 
+  // Symbole einfarbig: Helligkeit des Originals auf eine ruhige Pergament-Skala abbilden
+  function mono(hex, locked) {
+    if (!hex) return null;
+    const v = (0.3*parseInt(hex.slice(1,3),16) + 0.59*parseInt(hex.slice(3,5),16) + 0.11*parseInt(hex.slice(5,7),16)) / 255;
+    const a = [36, 32, 28], b = locked ? [120, 112, 96] : [226, 214, 186], t = Math.min(1, v * 1.25);
+    return '#' + a.map((x, i) => Math.round(x + (b[i] - x) * t).toString(16).padStart(2, '0')).join('');
+  }
   function axial(x, y) { const rx = x - OX, ry = y - OY; let q = (S3/3*rx - ry/3)/r, s = (2/3*ry)/r, z = -q-s; let a = Math.round(q), b = Math.round(s), c = Math.round(z); const dq = Math.abs(a-q), ds = Math.abs(b-s), dz = Math.abs(c-z); if (dq > ds && dq > dz) a = -b-c; else if (ds > dz) b = -a-c; return a + ',' + b; }
   function ctr(k) { const [q, s] = k.split(',').map(Number); return [OX + r*S3*(q + s/2), OY + r*1.5*s]; }
   function label(k) { const [q, s] = k.split(',').map(Number); return String.fromCharCode(65 + 2*q + s + 5) + (s + 4); }
   const COLS = 'ABCDEFGHIJK'.split('').map((L, i) => ({ L, x: OX + r*S3*(i - 5)/2 }));
   const ROWS = [1,2,3,4,5,6,7].map(n => ({ n, y: OY + r*1.5*(n - 4) }));
 
-  function mask(paths, fn) { const m = document.createElement('canvas'); m.width = W; m.height = H; const c = m.getContext('2d'); c.scale(0.5, 0.5); c.strokeStyle = '#fff'; c.fillStyle = '#fff'; c.lineCap = 'round'; c.lineJoin = 'round'; paths.forEach(p => { c.lineWidth = p[1]; c.stroke(new Path2D(p[0])); }); if (fn) fn(c); const d = c.getImageData(0, 0, W, H).data; return (x, y) => d[(y*W + x)*4 + 3] > 110; }
+  function mask(paths, fn) { const m = document.createElement('canvas'); m.width = W; m.height = H; const c = m.getContext('2d'); c.scale(K/2, K/2); c.strokeStyle = '#fff'; c.fillStyle = '#fff'; c.lineCap = 'round'; c.lineJoin = 'round'; paths.forEach(p => { c.lineWidth = p[1]; c.stroke(new Path2D(p[0])); }); if (fn) fn(c); const d = c.getImageData(0, 0, W, H).data; return (x, y) => d[(y*W + x)*4 + 3] > 110; }
   let isW, isR, isP, base = null, ids = null;
   function prepare() {
     isW = mask([["M0 270 C40 264 80 258 112 250",30],["M112 250 C140 240 172 228 205 226 C240 226 270 238 300 250 C330 262 360 262 380 258",13],["M112 252 C130 282 170 314 215 320 C252 324 282 300 300 252",10],["M300 252 C320 270 345 282 380 288",5],["M210 0 C205 30 212 60 205 88",5],["M204 168 L206 222",4],["M380 200 C340 214 300 230 268 232",4],["M140 238 L150 252",5],["M162 234 L168 250",5],["M184 232 L188 248",4],["M120 255 L128 275",6]], c => { c.beginPath(); c.ellipse(205,120,13,30,0,0,7); c.fill(); c.fillRect(197,154,14,13); });
@@ -59,12 +67,12 @@ q:["...KKKKK...","..KK...KK..","..KK...KK..",".......KK..","......KK...",".....K
     const img = ctx.createImageData(W, H), d = img.data;
     const put = (x, y, col) => { if (x < 0 || y < 0 || x >= W || y >= H || !col) return; const i = (y*W + x)*4; d[i] = parseInt(col.slice(1,3),16); d[i+1] = parseInt(col.slice(3,5),16); d[i+2] = parseInt(col.slice(5,7),16); d[i+3] = 255; };
     const F = state.fields || {};
-    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const w = isW(x,y), rd = isR(x,y); if (w && rd && !(x >= 43 && x <= 47)) put(x,y,'#c9a45c'); else if (w) put(x,y,((x*7 + y*3) % 13 === 0) ? '#6d8d45' : '#3f5a2a'); else if (rd) put(x,y,'#5f564d'); else if (isP(x,y)) put(x,y, rnd() < 0.3 ? '#4f7a30' : '#2f3a26'); else put(x,y, rnd() < 0.5 ? '#2b2724' : '#302b27'); }
-    for (let y = 1; y < H-2; y += 3) for (let x = 1; x < W-2; x += 3) { let ok = true; for (let a = 0; a < 2; a++) for (let b = 0; b < 2; b++) if (isW(x+a,y+b) || isR(x+a,y+b) || isP(x+a,y+b)) ok = false; if (!ok) continue; const dc = Math.hypot(x-OX, y-OY); if (rnd() < 0.62 - dc/320) { const c = rnd() < 0.5 ? '#3d3631' : '#4a413a'; put(x,y,c); put(x+1,y,c); put(x,y+1,c); put(x+1,y+1,c); if (rnd() < 0.12) put(x+1,y,'#e0b050'); } }
-    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const k = ids[y*W + x], h = F[k], i = (y*W + x)*4; let f = 1; if (!h) f = 0.3; else if (state.dim && state.dim(k)) f = 0.38; else if (h.hidden && !state.gm) f = (x+y) % 2 ? 0.42 : 0.58; else if (h.owner && FACTION[h.owner]) { const c = FACTION[h.owner]; const t = 0.18; d[i] = d[i]*(1-t) + parseInt(c.slice(1,3),16)*t; d[i+1] = d[i+1]*(1-t) + parseInt(c.slice(3,5),16)*t; d[i+2] = d[i+2]*(1-t) + parseInt(c.slice(5,7),16)*t; } if (f < 1) { d[i] *= f; d[i+1] *= f; d[i+2] *= f; } }
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const w = isW(x,y), rd = isR(x,y); if (w && rd && !(x >= 43*K && x <= 47*K)) put(x,y,'#c9a45c'); else if (w) put(x,y,((x*7 + y*3) % 13 === 0) ? '#6d8d45' : '#3f5a2a'); else if (rd) put(x,y,'#5f564d'); else if (isP(x,y)) put(x,y, rnd() < 0.3 ? '#4f7a30' : '#2f3a26'); else put(x,y, rnd() < 0.5 ? '#2b2724' : '#302b27'); }
+    for (let y = 1; y < H-2; y += 3) for (let x = 1; x < W-2; x += 3) { let ok = true; for (let a = 0; a < 2; a++) for (let b = 0; b < 2; b++) if (isW(x+a,y+b) || isR(x+a,y+b) || isP(x+a,y+b)) ok = false; if (!ok) continue; const dc = Math.hypot(x-OX, y-OY)/K; if (rnd() < 0.62 - dc/320) { const c = rnd() < 0.5 ? '#3d3631' : '#4a413a'; put(x,y,c); put(x+1,y,c); put(x,y+1,c); put(x+1,y+1,c); if (rnd() < 0.12) put(x+1,y,'#e0b050'); } }
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const k = ids[y*W + x], h = F[k], i = (y*W + x)*4; let f = 1; if (!h) f = 0.3; else if (state.dim && state.dim(k)) f = 0.38; else if (h.hidden && !state.gm) f = (x+y) % 2 ? 0.42 : 0.58; else if (h.owner && FACTION[h.owner]) { const c = FACTION[h.owner]; const t = 0.32; d[i] = d[i]*(1-t) + parseInt(c.slice(1,3),16)*t; d[i+1] = d[i+1]*(1-t) + parseInt(c.slice(3,5),16)*t; d[i+2] = d[i+2]*(1-t) + parseInt(c.slice(5,7),16)*t; } if (f < 1) { d[i] *= f; d[i+1] *= f; d[i+2] *= f; } }
     for (const k of KEYS) { const h = F[k] || {}; const c = ctr(k); const locked = (h.hidden && !state.gm) || !h.sprite; const sp = S[locked ? 'q' : h.sprite] || S.q; const w = Math.max(...sp.map(rr => rr.length)), hh = sp.length, ox = Math.round(c[0] - w/2), oy = Math.round(c[1] - hh/2);
       const teamCol = (h.hq && FACTION[h.hq]) || '#c9a45c';
-      const col = ch => ch === 'F' ? teamCol : P[ch]; const on = (x, y) => { const rr = sp[y]; return !!(rr && rr[x] && rr[x] !== '.'); };
+      const col = ch => ch === 'F' ? teamCol : mono(P[ch], locked); const on = (x, y) => { const rr = sp[y]; return !!(rr && rr[x] && rr[x] !== '.'); };
       for (let yy = -1; yy <= hh; yy++) for (let xx = -1; xx <= w; xx++) { if (on(xx,yy)) continue; if (on(xx+1,yy) || on(xx-1,yy) || on(xx,yy+1) || on(xx,yy-1)) put(ox+xx, oy+yy, '#141210'); }
       sp.forEach((row, yy) => [...row].forEach((ch, xx) => { if (ch !== '.') put(ox+xx, oy+yy, col(ch)); })); }
     for (let y = 0; y < H-1; y++) for (let x = 0; x < W-1; x++) { const a = ids[y*W+x], b = ids[y*W+x+1], c = ids[(y+1)*W+x]; if (a === b && a === c) continue; const ks = [a,b,c].filter(k => F[k]); if (!ks.length) continue; let col = '#c9a45c';

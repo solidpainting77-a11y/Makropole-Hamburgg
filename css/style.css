@@ -1,5 +1,6 @@
 /* Makropole Hamburgg – imperialer Monitor */
 :root {
+  --railw: 96px; --toph: 58px;
   color-scheme: dark;
   --bg: #050805;
   --panel: #0b120b;
@@ -57,9 +58,20 @@ nav.side a:hover { border-color: var(--line2); color: var(--green); }
 nav.bottom { position: fixed; bottom: 0; left: 0; right: 0; z-index: 30; display: flex; background: #050805; border-top: 2px solid var(--line);
   padding: 4px 2px calc(4px + env(safe-area-inset-bottom)); overflow-x: auto; scrollbar-width: none; }
 nav.bottom a { flex: 1 0 auto; text-align: center; font-size: 19px; padding: 6px 8px; min-height: 44px; display: flex; align-items: center; justify-content: center; }
-@media (min-width: 900px) { nav.side { display: flex; } nav.bottom { display: none; } main { padding-bottom: 48px !important; } }
+/* Menü als kleine Kacheln am linken Rand (ab Tablet-Breite) */
+@media (min-width: 760px) {
+  nav.side { display: grid; position: fixed; left: 0; top: var(--toph); bottom: 0; width: var(--railw); z-index: 25;
+    margin: 0; padding: 8px 6px; gap: 6px; align-content: start; grid-template-columns: 1fr; overflow-y: auto; scrollbar-width: none;
+    background: #050805; border-right: 2px solid var(--line); }
+  nav.side a { display: flex; align-items: center; justify-content: center; text-align: center; aspect-ratio: 1 / 1;
+    font-size: 15px; line-height: 1.05; padding: 2px; letter-spacing: -.02em; border: 1.5px solid var(--line); background: #070b07; hyphens: none; }
+  nav.side a[aria-current=page] { border-color: var(--green); }
+  nav.bottom { display: none; }
+  .top { backdrop-filter: none; height: var(--toph); }
+  main { padding-left: calc(var(--railw) + 16px) !important; padding-bottom: 48px !important; }
+}
 
-main { max-width: 980px; margin: 0 auto; padding: 16px 16px calc(var(--navh) + 32px); outline: none; }
+main { max-width: calc(980px + var(--railw)); margin: 0 auto; padding: 16px 16px calc(var(--navh) + 32px); outline: none; }
 .boot { font-family: var(--pix); font-size: 24px; color: var(--green); }
 
 h1.title { font-family: var(--pix); font-weight: 400; color: var(--green); font-size: clamp(38px, 9vw, 64px); line-height: .95; margin: 8px 0 4px;
@@ -102,7 +114,15 @@ h3 { font-family: var(--pix); font-weight: 400; font-size: 24px; color: var(--am
 
 /* Karte mit Raster */
 .mapwrap { display: grid; gap: 12px; }
-@media (min-width: 900px) { .mapwrap { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); align-items: start; } }
+/* Startseite: Karte füllt fast den ganzen Bildschirm */
+main.wide { max-width: none; padding-top: 10px; }
+.mapwrap.big .mapframe { width: 100%; max-width: calc((100vh - var(--toph) - 200px) * 190 / 200 + 52px); min-width: min(100%, 420px); margin: 0 auto; }
+.mapwrap.big .sidecol .sitrep { margin-top: 0; }
+.sidecol > * + * { margin-top: 10px; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+@media (min-width: 900px) { .mapwrap { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); align-items: start; }
+  .mapwrap.big { grid-template-columns: minmax(0, 1fr) clamp(260px, 24vw, 340px); }
+  .mapwrap.big .sidecol { position: sticky; top: calc(var(--toph) + 10px); max-height: calc(100vh - var(--toph) - 20px); overflow-y: auto; } }
 .mapframe { position: relative; padding: 26px; background: #070b07; border: 2px solid var(--line2); border-radius: 4px; }
 .mapframe canvas { display: block; width: 100%; height: auto; image-rendering: pixelated; cursor: pointer; aspect-ratio: 190 / 200; }
 .mapframe svg.grid { position: absolute; left: 26px; top: 26px; width: calc(100% - 52px); height: calc(100% - 52px); pointer-events: none; }
