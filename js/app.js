@@ -59,7 +59,7 @@
     const src = gm && S.adminFields ? S.adminFields : S.fieldList;
     src.forEach(x => {
       const o = owner(x.id);
-      fields[x.id] = { sprite: x.sprite, hq: x.hq, heart: x.is_heart, visibility: x.visibility, hidden: x.visibility !== 'offen', owner: FKEYS.includes(o) ? o : null };
+      fields[x.id] = { sprite: x.sprite, name: x.name, hq: x.hq, heart: x.is_heart, visibility: x.visibility, hidden: x.visibility !== 'offen', owner: FKEYS.includes(o) ? o : null };
     });
     return { fields, sel, gm, dim };
   }
@@ -135,7 +135,7 @@
     return h + svg + '</svg>';
   }
   function fieldInfoHTML(id, gm) {
-    if (!id) return `<div class="name">Feld antippen</div><p class="muted">Am Rand stehen Buchstabe und Zahl: so liest du die Feldnummer ab, z. B. F4 für das Herz der Stadt.</p>`;
+    if (!id) return `<div class="name">Feld antippen</div><p class="muted">Am Rand stehen Buchstabe und Zahl: so liest du die Feldnummer ab, z. B. D4 für das Herz der Stadt.</p>`;
     const src = gm && S.adminFields ? S.adminFields.find(x => x.id === id) : S.fields[id];
     const label = M.label(id);
     const c = S.control[id] || {}, tot = FKEYS.reduce((s, k) => s + (c[k] || 0), 0);
@@ -158,7 +158,7 @@
       <h3 class="fi-h">Missionen</h3><ul class="secrets">${missions}</ul>${ctrl}`;
   }
   function mountMap(root, opts) {
-    const cv = $('canvas', root); const info = opts.info;
+    const cv = $('svg.map-svg', root); const info = opts.info;
     const dimFn = k => {
       if (mapFilter === 'alle') return false;
       const f = S.fields[k] || {};
@@ -175,7 +175,9 @@
       } else $$('line', root).forEach(l => l.setAttribute('stroke-opacity', '.07'));
       if (info) info.innerHTML = fieldInfoHTML(mapSel, opts.gm);
     };
-    cv.addEventListener('click', ev => { mapSel = M.pick(cv, ev); draw(); if (opts.onPick) opts.onPick(mapSel); });
+    const choose = id => { mapSel = id; draw(); if (opts.onPick) opts.onPick(mapSel); const g = id && cv.querySelector(`[data-id="${id}"]`); if (g && document.activeElement && document.activeElement.closest && document.activeElement.closest('svg') === cv) g.focus(); };
+    cv.addEventListener('click', ev => choose(M.pick(cv, ev)));
+    cv.addEventListener('keydown', ev => { if (ev.key !== 'Enter' && ev.key !== ' ') return; const id = M.pick(cv, ev); if (id) { ev.preventDefault(); choose(id); } });
     if (info) info.addEventListener('click', ev => { const b = ev.target.closest('[data-fi]'); if (!b) return; const box = $('[data-fi-box]', info); const open = box.hidden; box.hidden = !open; b.setAttribute('aria-expanded', open); });
     draw();
     return draw;
@@ -183,8 +185,8 @@
   function mapBlock(withChips, sideTop) {
     return `<div class="mapwrap${sideTop ? ' big' : ''}"><div class="mapcol">
       ${withChips ? `<div class="chips" role="group" aria-label="Karte filtern">${[['alle', 'Alle'], ...FKEYS.map(k => [k, fShort(k)]), ['umkaempft', 'Umkämpft'], ['effekt', 'Mit Effekt']].map(([k, l]) => `<button class="chip" data-filter="${k}" aria-pressed="${mapFilter === k}">${l}</button>`).join('')}</div>` : ''}
-      <div class="mapframe"><canvas class="map-canvas" width="${M.W}" height="${M.H}" aria-label="Kampagnenkarte von Hamburgg mit 31 Hexfeldern. Feld antippen für Details."></canvas>${gridHTML()}</div>
-      <div class="legend">${FKEYS.map(k => `<span><b style="background:var(--${k})"></b>${esc(fShort(k))} hält</span>`).join('')}<span><b style="background:#c9a45c"></b>neutral</span><span><b style="background:#f2d24a"></b>Herz</span><span><b style="background:#6b5a38"></b>verdeckt / gesperrt</span></div>
+      <div class="mapframe"><svg class="map-svg" viewBox="0 0 ${M.W} ${M.H}" role="group" aria-label="Kampagnenkarte von Hamburgg mit ${M.KEYS.length} Hexfeldern. Feld antippen für Details."><image href="img/hamburgg-terrain.jpg" x="0" y="-5" width="${M.W}" height="750" preserveAspectRatio="none"/></svg>${gridHTML()}</div>
+      <div class="legend">${FKEYS.map(k => `<span><b style="background:var(--${k})"></b>${esc(fShort(k))} hält</span>`).join('')}<span><b style="background:#4dff6a"></b>neutral</span><span><b style="background:#ffd75e"></b>Herz</span><span><b class="lk" aria-hidden="true">&#128274;</b>gesperrt / verdeckt</span></div>
       </div><div class="sidecol">${sideTop || ''}<div class="panel fieldinfo" aria-live="polite"></div></div></div>`;
   }
   function viewMap() {
@@ -539,7 +541,7 @@
     const AF = S.adminFields || [];
     app.innerHTML = `<h1 class="title">Spielleitung</h1>
       <div class="panel gm-bar"><h3>Angemeldet: ${esc(S.session.user.email)}</h3><div class="cta-row"><button class="btn small" id="g-out">Abmelden</button></div></div>
-      <h2>Karte (Spielleiter-Ansicht)</h2><p class="lead">Lila = verdeckt, orange = gesperrt. Alle Inhalte sichtbar.</p>
+      <h2>Karte (Spielleiter-Ansicht)</h2><p class="lead">Alle Inhalte sichtbar. Symbol lila = verdeckt, orange = gesperrt.</p>
       ${mapBlock(false)}
       <h2>Spieler</h2>
       <div class="panel"><div class="row2"><div><label class="f" for="p-nick">Nickname</label><input id="p-nick" maxlength="40"></div><div><label class="f" for="p-code">Zugangscode</label><input id="p-code" maxlength="40" placeholder="mind. 4 Zeichen"></div></div>

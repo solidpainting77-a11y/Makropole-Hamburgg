@@ -124,7 +124,8 @@ window.MAKRO_CONTENT = {
     ['Wie funktioniert das Nemesis-System?', 'Ein Nemesis-Spiel bringt beiden Spielern +1 Ruhm. Alles Weitere steht auf der Seite „Nemesis“.'],
     ['Welche Lager gibt es?', 'Blau = Diener des Imperators, Rot = Helden der Revolution. In jedem Spiel treten zwei verschiedene Lager an.'],
     ['Warum wird mein Spiel abgelehnt?', 'Dieselben zwei Spieler mit denselben Lagern dürfen nur einmal in 48 Stunden melden. Eine Revanche mit getauschten Lagern ist erlaubt.'],
-    ['Was bedeuten die Felder mit Fragezeichen?', 'Diese Felder sind noch verdeckt oder gesperrt. Die Spielleitung öffnet sie im Laufe der Kampagne.'],
+    ['Was bedeuten die Felder mit Schloss?', 'Diese Felder sind noch verdeckt oder gesperrt. Die Spielleitung öffnet sie im Laufe der Kampagne.'],
+    ['Wie lese ich die Karte?', 'Jedes Hexfeld trägt eine Feldnummer aus Buchstabe und Zahl, z. B. D4 für das Herz der Stadt. Der Rand eines Feldes zeigt, wer es hält: Blau, Rot oder grün für neutral.'],
     ['Wie funktionieren die Szenarien?', 'Jedes Feld hat eine Bedingung (Spalte „Feldeffekte“). Spielt ihr auf einem Feld, gelten dessen Regeln. Narrative Szenarien werden unter „Missionen“ veröffentlicht.']
   ]
 };
