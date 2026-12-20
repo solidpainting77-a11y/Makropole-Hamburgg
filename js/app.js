@@ -147,7 +147,7 @@
       return `<div class="code">${label}</div><div class="name">${src && src.visibility === 'gesperrt' ? 'Gesperrtes Feld' : 'Verdecktes Feld'}</div>
         <div class="loc">Niemand weiß, was hier lauert. Die Spielleitung öffnet es im Laufe der Kampagne.</div>${ctrl}`;
     }
-    const intro = T.fieldIntro[label] || 'Die Beschreibung dieses Feldes folgt in Kürze.';
+    const intro = src.intro || T.fieldIntro[label] || 'Die Beschreibung dieses Feldes folgt in Kürze.';
     const missions = (T.missionTiers || []).map((p, i) => `<li><a href="#/missionen" class="secret"><span>Secret Mission ${i + 1}</span><span class="muted">ab ${p} Punkten</span><span class="lock" aria-label="gesperrt">&#128274;</span></a></li>`).join('');
     return `<div class="code">${label}</div><div class="name">${esc(src.name)} <button type="button" class="info-i" data-fi aria-expanded="false" aria-label="Beschreibung des Feldes">i</button></div>
       <div class="infobox" data-fi-box hidden>${esc(intro)}</div>
