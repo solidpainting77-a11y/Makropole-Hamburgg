@@ -80,6 +80,7 @@ window.MakroMap = (function () {
   // Gelände, Feld-Ebene und Ränder als SVG. state: { fields: {id:{sprite,hq,heart,visibility,hidden,owner,name}}, sel, gm, dim }
   function render(svg, state) {
     const F = state.fields || {};
+    zones(svg, F);
     let h = '', tags = '';
     KEYS.forEach(k => {
       const f = F[k]; if (!f) return;
@@ -110,6 +111,58 @@ window.MakroMap = (function () {
     if (!layer) { layer = document.createElementNS('http://www.w3.org/2000/svg', 'g'); layer.setAttribute('class', 'hexes'); svg.appendChild(layer); }
     layer.innerHTML = h + `<g class="tags">${tags}</g>`;
   }
+  // ---------- Einflussgebiete ----------
+  // Hinter jedem Rasterplatz liegt ein unsichtbarer Bereich in voller Rastergröße (spitzes Hexagon,
+  // lückenlos). Hält eine Fraktion ein Feld, färbt sich sein Bereich; benachbarte Bereiche derselben
+  // Fraktion verschmelzen zu einem Gebiet mit gemeinsamer Außengrenze. Leere Rasterplätze und
+  // gesperrte Felder färben sich mit, wenn mindestens 3 offene Nachbarfelder derselben Fraktion gehören.
+  const ZR = 60.7, ZONE_FILL = .2, ZONE_GAP_MIN = 3;
+  const GRID = [];
+  for (let c = 0; c < 9; c++) for (let r = 0; r < 7; r++) {
+    GRID.push({ id: 'ABCDEFGHI'[c] + (r + 1), x: 19 + c * 104 + (r % 2 ? 52 : 0) + HW / 2, y: 30 + r * 91 + HH / 2 });
+  }
+  GRID.forEach(p => {
+    p.nb = [0, 1, 2, 3, 4, 5].map(k => {
+      const a = (-60 + 60 * k) * Math.PI / 180, tx = p.x + 104 * Math.cos(a), ty = p.y + 104 * Math.sin(a);
+      return GRID.find(o => Math.abs(o.x - tx) < 8 && Math.abs(o.y - ty) < 8) || null;
+    });
+  });
+  const zpts = (p, rad) => [0, 1, 2, 3, 4, 5].map(k => { const a = (-90 + 60 * k) * Math.PI / 180; return [p.x + rad * Math.cos(a), p.y + rad * Math.sin(a)]; });
+  const f1 = n => n.toFixed(1);
+  function zones(svg, F) {
+    const open = p => { const f = F[p.id]; return f && !f.hidden; };
+    const own = new Map();
+    GRID.forEach(p => {
+      const f = F[p.id];
+      if (f && !f.hidden) { own.set(p, f.owner && FACTION[f.owner] ? f.owner : null); return; }
+      const n = {};
+      p.nb.forEach(q => { if (q && open(q)) { const o = F[q.id].owner; if (o && FACTION[o]) n[o] = (n[o] || 0) + 1; } });
+      const best = Object.entries(n).sort((a, b) => b[1] - a[1]);
+      own.set(p, best[0] && best[0][1] >= ZONE_GAP_MIN && !(best[1] && best[1][1] === best[0][1]) ? best[0][0] : null);
+    });
+    let fill = '', edge = '';
+    GRID.forEach(p => {
+      const o = own.get(p); if (!o) return;
+      const col = FACTION[o];
+      fill += `<polygon points="${zpts(p, ZR + .6).map(v => f1(v[0]) + ',' + f1(v[1])).join(' ')}" fill="${col}" fill-opacity="${ZONE_FILL}"/>`;
+      const v = zpts(p, ZR - 2.5);
+      p.nb.forEach((q, k) => {
+        if (q && own.get(q) === o) return;
+        const a = v[k], b = v[(k + 1) % 6];
+        edge += `<line x1="${f1(a[0])}" y1="${f1(a[1])}" x2="${f1(b[0])}" y2="${f1(b[1])}" stroke="${col}"/>`;
+      });
+    });
+    let layer = svg.querySelector('g.zones');
+    if (!layer) {
+      layer = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+      layer.setAttribute('class', 'zones'); layer.setAttribute('aria-hidden', 'true');
+      const hexes = svg.querySelector('g.hexes');
+      hexes ? svg.insertBefore(layer, hexes) : svg.appendChild(layer);
+    }
+    layer.innerHTML = `<defs><filter id="zone-glow" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="2.5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
+<g class="zone-fill">${fill}</g><g class="zone-edge" filter="url(#zone-glow)" stroke-width="3" stroke-linecap="round">${edge}</g>`;
+  }
+
   function pick(svg, ev) { const g = ev.target.closest && ev.target.closest('[data-id]'); return g && svg.contains(g) ? g.dataset.id : null; }
   return { W, H, KEYS, COLS, ROWS, FACTION, ICONS, POS, render, pick, label, ctr };
 })();
