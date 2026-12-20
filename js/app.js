@@ -341,7 +341,19 @@
       ${N.open.length ? `<div class="panel"><h3>Noch in Arbeit</h3><ul>${N.open.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>` : ''}`;
   }
   function viewFaq() {
-    app.innerHTML = `<h1 class="title">FAQ</h1><p class="lead">Alles Wichtige zur Kampagne auf einen Blick.</p>
+    const link = (url, txt, wait) => url ? `<a class="btn" href="${esc(url)}" target="_blank" rel="noopener">${txt}</a>` : `<button class="btn" disabled>${wait}</button>`;
+    app.innerHTML = `<section class="welcome" aria-labelledby="welcome-h">
+      <h1 class="title" id="welcome-h">Willkommen in der Makropole Hamburgg!</h1>
+      <p class="welcome-lead">Herzlich willkommen in der Kampagne. Was wird jetzt von dir erwartet?</p>
+      <ol class="welcome-steps">
+        <li><b>Leg dir ein Spielerprofil an.</b> Damit bekommst du deinen Nickname und Zugangscode und kannst jedes Spiel, das du machst, selbst eintragen.
+          <div class="welcome-links">${link(C.signupUrl, '&gt; Spielerprofil anlegen', 'Anmeldung folgt in Kürze')}<a class="btn" href="#/spieler">Alle Spieler</a></div></li>
+        <li><b>Tritt der Community bei.</b> Dort sprichst du dich mit den anderen Spielern ab und bekommst alle Updates zur Kampagne.
+          <div class="welcome-links">${link(C.whatsappUrl, 'WhatsApp-Gruppe', 'WhatsApp-Link folgt')}${link(C.discordUrl, 'Discord-Server', 'Discord-Link folgt')}</div></li>
+        <li><b>Lies dir die Erklärungen unten durch.</b> So verstehst du, wie die Kampagne funktioniert und wie du die Seite bedienst. Mehr dazu findest du auch unter <a href="#/karte">Karte</a>, <a href="#/felder">Feldeffekte</a> und <a href="#/nemesis">Nemesis</a>.</li>
+      </ol>
+    </section>
+    <h2 class="title faq-h">FAQ</h2><p class="lead">Alles Wichtige zur Kampagne auf einen Blick.</p>
       ${T.faq.map(([q, a]) => `<details class="faq"><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join('')}`;
   }
 

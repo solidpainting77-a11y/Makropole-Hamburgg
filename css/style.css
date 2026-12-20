@@ -231,3 +231,14 @@ dl.nem dd { margin: 0; }
 .servitor .sv-l { padding-left: 1ch; }
 /* Handy: Karte in voller Größe, seitlich wischbar */
 @media (max-width: 700px) { .mapwrap > .mapcol { min-width: 0; overflow-x: auto; -webkit-overflow-scrolling: touch; } .mapwrap .mapcol .mapframe { min-width: 660px; max-width: none; } }
+
+/* Willkommen (oben auf der FAQ-Seite, Ziel des Rekrutierungslinks) */
+.welcome { background: var(--panel); border: 2px solid var(--green); border-radius: 4px; padding: 18px 18px 8px; margin: 4px 0 26px; box-shadow: 0 0 18px rgba(77,255,106,.18); }
+.welcome h1.title { margin-top: 0; }
+.welcome-lead { font-size: 18px; margin: 6px 0 14px; }
+.welcome-steps { margin: 0; padding-left: 1.4em; display: grid; gap: 16px; }
+.welcome-steps li::marker { font-family: var(--pix); font-size: 26px; color: var(--green); }
+.welcome-steps b { color: var(--green); }
+.welcome-links { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.welcome-links .btn[disabled] { opacity: .55; cursor: default; }
+h2.faq-h { font-size: clamp(30px, 6vw, 44px); }
