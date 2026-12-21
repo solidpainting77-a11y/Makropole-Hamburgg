@@ -5,5 +5,5 @@ window.MAKRO_CONFIG = {
   discordUrl: 'https://discord.gg/gMyQjj9jb3',
   whatsappUrl: 'https://chat.whatsapp.com/JWQmncs8vyH3p5PoU2q1Ct',
   signupUrl: '#/anmeldung',   // Anmeldeformular (nur über den Willkommensbereich erreichbar)
-  signupMail: ''    // Gmail-Adresse: jede Anmeldung kommt zusätzlich per Mail (über formsubmit.co)
+  signupMail: 'solidpainting77@gmail.com'    // Gmail-Adresse: jede Anmeldung kommt zusätzlich per Mail (über formsubmit.co)
 };
