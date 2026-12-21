@@ -369,7 +369,7 @@
         <label class="f" for="su-name">Vorname</label><input id="su-name" maxlength="40" autocomplete="given-name" required>
         <label class="f" for="su-mail">E-Mail</label><input id="su-mail" type="email" maxlength="120" autocomplete="email" required>
         <label class="f" for="su-fac">Welcher Fraktion willst du dich zum Start anschließen?</label>
-        <select id="su-fac"><option value="-" selected disabled>– bitte wählen –</option>${FKEYS.map(k => `<option value="${esc(k)}">${esc(fShort(k))} – ${esc(T.factions[k].name)}</option>`).join('')}<option value="">Noch unentschieden</option></select>
+        <select id="su-fac"><option value="-" selected disabled>– bitte wählen –</option>${FKEYS.map(k => `<option value="${esc(k)}">${esc(fShort(k))} – ${esc(T.factions[k].name)}</option>`).join('')}<option value="none">Noch unentschieden</option></select>
         <p class="muted">Du kannst das Lager später bei jedem Spiel wechseln.</p>
         <label class="f" for="su-pic">Wunsch-Profilbild <span class="muted">(optional)</span></label>
         <div class="su-pic"><img id="su-prev" alt="" hidden><input id="su-pic" type="file" accept="image/*"></div>
@@ -395,12 +395,12 @@
     $('#su').addEventListener('submit', async ev => {
       ev.preventDefault();
       const v = id => $('#' + id).value.trim();
-      const d = { nickname: v('su-nick'), vorname: v('su-name'), email: v('su-mail'), faction: ($('#su-fac').value || '').replace('-', '') || null, notiz: v('su-note') || null };
+      const d = { nickname: v('su-nick'), vorname: v('su-name'), email: v('su-mail'), faction: FKEYS.includes($('#su-fac').value) ? $('#su-fac').value : null, notiz: v('su-note') || null };
       const err = $('#su-err');
       if (d.nickname.length < 2) return err.textContent = 'Bitte einen Nickname mit mindestens 2 Zeichen eingeben.';
       if (!d.vorname) return err.textContent = 'Bitte deinen Vornamen eingeben.';
       if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(d.email)) return err.textContent = 'Bitte eine gültige E-Mail-Adresse eingeben.';
-      if (!$('#su-fac').value || $('#su-fac').value === '-') return err.textContent = 'Bitte wähle eine Fraktion oder „Noch unentschieden“.';
+      if ($('#su-fac').value === '-') return err.textContent = 'Bitte wähle eine Fraktion oder „Noch unentschieden“.';
       if (!$('#su-ok').checked) return err.textContent = 'Bitte das Häkchen beim Einverständnis setzen.';
       err.textContent = ''; const btn = $('#su-go'); btn.disabled = true; btn.textContent = 'Wird übermittelt …';
       if (picBlob) {
