@@ -298,3 +298,10 @@ a.info-card:hover, a.info-card:focus-visible { border-color: var(--green); box-s
 .info-nav { justify-content: space-between; }
 
 a.rank-help { border-color: var(--green); margin: 0 auto 18px; max-width: 720px; box-shadow: 0 0 12px rgba(77,255,106,.18); }
+.nem-steps { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+@media (max-width: 600px) { .nem-steps { grid-template-columns: minmax(0, 1fr); } }
+.nem-steps section { border: 1px solid var(--line); border-radius: 4px; padding: 10px 12px; }
+.nem-steps h4 { display: flex; align-items: center; gap: 8px; margin: 0 0 6px; font-family: var(--pix); font-weight: 400; font-size: 23px; color: var(--green); }
+.nem-steps h4 span { display: inline-grid; place-items: center; width: 28px; height: 28px; border: 2px solid var(--green); border-radius: 3px; font-size: 20px; flex: none; }
+.nem-steps ul { margin: 0; padding-left: 1.1em; }
+.nem-steps li { margin: 3px 0; }

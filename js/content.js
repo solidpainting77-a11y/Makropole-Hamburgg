@@ -109,11 +109,10 @@ window.MAKRO_CONTENT = {
     ],
     howTitle: 'So funktioniert’s',
     how: [
-      'Spielst du öfter gegen denselben Gegner und verlierst immer wieder, kannst du gegen ihn eine Fehde ausrufen.',
-      'Ab dem Moment, in dem die Fehde ausgerufen ist, bekommt der Verlierer Nemesis-Stufen – eine Stufe pro Niederlage. Hast du 5 Spiele gegen deinen Erzfeind gemacht, alle 5 verloren und alle 5 unter dem Nemesis-System gespielt, bist du auf Stufe 5.',
-      'Jede Stufe schließt die vorherigen mit ein. Wer auf Stufe 4 ist, hat also alle Boni von Stufe 1 bis 4.',
-      'Beide Spieler müssen einverstanden sein, mit dem Nemesis-System zu spielen. Deshalb ist es freiwillig.',
-      'Dafür bekommen beide Spieler mehr Ruhm: Eine Fehde gibt dem Spiel mehr Tiefe und mehr Story – und genau das belohnt die Kampagne mit Ruhm.'
+      ['Fehde ausrufen', ['Du verlierst immer wieder gegen denselben Gegner? Ruf eine Fehde gegen ihn aus.', 'Nur wenn beide Spieler einverstanden sind – deshalb ist das System freiwillig.']],
+      ['Stufen sammeln', ['Ab der Fehde gibt es pro Niederlage 1 Nemesis-Stufe.', 'Zählt nur für Spiele, die als Nemesis-Spiel vereinbart wurden.', 'Beispiel: 5 Nemesis-Spiele, 5 Niederlagen = Stufe 5.']],
+      ['Boni nutzen', ['Jede Stufe schließt alle vorherigen ein.', 'Beispiel: Stufe 4 = alle Boni von Stufe 1 bis 4.']],
+      ['Ruhm kassieren', ['Beide Spieler bekommen Ruhm extra fürs Nemesis-Spiel.', 'Grund: Eine Fehde bringt mehr Tiefe und Story – das belohnt die Kampagne.']]
     ]
   },
   info: {
