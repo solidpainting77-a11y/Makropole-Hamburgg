@@ -296,3 +296,5 @@ a.info-card:hover, a.info-card:focus-visible { border-color: var(--green); box-s
 .info-qa h2 { font-family: var(--pix); font-weight: 400; font-size: 24px; color: var(--green); margin: 0 0 6px; line-height: 1.1; }
 .info-qa p { margin: 0 0 8px; }
 .info-nav { justify-content: space-between; }
+
+a.rank-help { border-color: var(--green); margin: 0 auto 18px; max-width: 720px; box-shadow: 0 0 12px rgba(77,255,106,.18); }

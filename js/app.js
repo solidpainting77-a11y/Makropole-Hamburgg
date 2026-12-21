@@ -245,7 +245,9 @@
   function viewRanking() {
     const keys = [['siege', 'Siege'], ['kp', 'Kampagnenpunkte'], ['ruhm', 'Ruhm'], ['sp', 'Siegpunkte'], ['spiele', 'Spiele']];
     const list = stats().filter(x => x.spiele > 0).sort((a, b) => b[rankBy] - a[rankBy] || b.kp - a.kp || b.sp - a.sp);
-    app.innerHTML = `<h1 class="title">Ranking</h1><p class="lead">Wird automatisch aus allen Ergebnissen berechnet.</p>
+    app.innerHTML = `<div class="howto-head"><img src="${servoSrc()}" alt="Sprechender Servoschädel" width="200" height="210"><p class="speech">+++ Du willst aufsteigen, Rekrut? Hier erfährst du, wie du dir Punkte verdienst. +++</p></div>
+      <a class="info-card rank-help" href="#/info/punkte"><span class="ic-n">?</span><span class="ic-t"><b>So verdienst du Punkte</b><span>Kampagnenpunkte, Ruhm und wie das Ranking zählt – mit Rechenbeispielen.</span></span><span class="faq-go" aria-hidden="true">→</span></a>
+      <h1 class="title">Ranking</h1><p class="lead">Wird automatisch aus allen Ergebnissen berechnet.</p>
       <div class="chips" role="group" aria-label="Sortieren nach">${keys.map(([k, l]) => `<button class="chip" data-k="${k}" aria-pressed="${rankBy === k}">${l}</button>`).join('')}</div>
       ${list.length ? `<div class="tablewrap"><table><thead><tr><th class="num">#</th><th>Spieler</th><th class="num">Spiele</th><th class="num">S/U/N</th><th class="num">SP</th><th class="num">KP</th><th class="num">Ruhm</th></tr></thead><tbody>
       ${list.map((x, i) => `<tr><td class="num">${i + 1}</td><td><b>${esc(nick(x.id))}</b></td><td class="num">${x.spiele}</td><td class="num">${x.siege}/${x.remis}/${x.niederlagen}</td><td class="num">${x.sp}</td><td class="num">${x.kp}</td><td class="num">${x.ruhm}</td></tr>`).join('')}
