@@ -368,28 +368,54 @@
         <p class="muted">So erscheinst du auf der Karte und in den Ergebnissen.</p>
         <label class="f" for="su-name">Vorname</label><input id="su-name" maxlength="40" autocomplete="given-name" required>
         <label class="f" for="su-mail">E-Mail</label><input id="su-mail" type="email" maxlength="120" autocomplete="email" required>
-        <label class="f" for="su-kt">Dein Kill Team <span class="muted">(optional)</span></label><input id="su-kt" maxlength="80">
+        <label class="f" for="su-fac">Welcher Fraktion willst du dich zum Start anschließen?</label>
+        <select id="su-fac"><option value="-" selected disabled>– bitte wählen –</option>${FKEYS.map(k => `<option value="${esc(k)}">${esc(fShort(k))} – ${esc(T.factions[k].name)}</option>`).join('')}<option value="">Noch unentschieden</option></select>
+        <p class="muted">Du kannst das Lager später bei jedem Spiel wechseln.</p>
+        <label class="f" for="su-pic">Wunsch-Profilbild <span class="muted">(optional)</span></label>
+        <div class="su-pic"><img id="su-prev" alt="" hidden><input id="su-pic" type="file" accept="image/*"></div>
         <label class="f" for="su-note">Nachricht an die Spielleitung <span class="muted">(optional)</span></label><textarea id="su-note" maxlength="500" rows="3"></textarea>
-        <div class="check"><input type="checkbox" id="su-ok"><label for="su-ok">Ich bin einverstanden, dass meine Angaben für die Kampagne gespeichert werden. Auf der Website erscheint nur mein Nickname.</label></div>
+        <div class="check"><input type="checkbox" id="su-ok"><label for="su-ok">Ich bin einverstanden, dass meine Angaben für die Kampagne gespeichert werden. Auf der Website erscheinen nur mein Nickname und mein Profilbild.</label></div>
         <p class="err" id="su-err"></p>
         <div class="cta-row"><button class="btn primary big" type="submit" id="su-go">&gt; Anmeldung abschicken</button></div>
       </form>`;
+    let picBlob = null;
+    $('#su-pic').addEventListener('change', ev => {   // Bild auf max. 512 px verkleinern, damit es schnell hochlädt
+      const file = ev.target.files[0]; picBlob = null; const prev = $('#su-prev'); prev.hidden = true;
+      if (!file || !/^image\//.test(file.type)) return;
+      const img = new Image(); const url = URL.createObjectURL(file);
+      img.onload = () => {
+        const k = Math.min(1, 512 / Math.max(img.width, img.height));
+        const c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
+        c.toBlob(b => { picBlob = b; prev.src = URL.createObjectURL(b); prev.hidden = false; }, 'image/jpeg', .85);
+      };
+      img.onerror = () => { $('#su-err').textContent = 'Dieses Bild kann nicht gelesen werden. Bitte ein JPG oder PNG wählen.'; };
+      img.src = url;
+    });
     $('#su').addEventListener('submit', async ev => {
       ev.preventDefault();
       const v = id => $('#' + id).value.trim();
-      const d = { nickname: v('su-nick'), vorname: v('su-name'), email: v('su-mail'), kill_team: v('su-kt') || null, notiz: v('su-note') || null };
+      const d = { nickname: v('su-nick'), vorname: v('su-name'), email: v('su-mail'), faction: ($('#su-fac').value || '').replace('-', '') || null, notiz: v('su-note') || null };
       const err = $('#su-err');
       if (d.nickname.length < 2) return err.textContent = 'Bitte einen Nickname mit mindestens 2 Zeichen eingeben.';
       if (!d.vorname) return err.textContent = 'Bitte deinen Vornamen eingeben.';
       if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(d.email)) return err.textContent = 'Bitte eine gültige E-Mail-Adresse eingeben.';
+      if (!$('#su-fac').value || $('#su-fac').value === '-') return err.textContent = 'Bitte wähle eine Fraktion oder „Noch unentschieden“.';
       if (!$('#su-ok').checked) return err.textContent = 'Bitte das Häkchen beim Einverständnis setzen.';
       err.textContent = ''; const btn = $('#su-go'); btn.disabled = true; btn.textContent = 'Wird übermittelt …';
+      if (picBlob) {
+        try {
+          const path = 'anmeldung/' + Date.now() + '-' + Math.random().toString(36).slice(2, 8) + '.jpg';
+          const up = await sb.storage.from('avatars').upload(path, picBlob, { contentType: 'image/jpeg' });
+          if (!up.error) d.avatar_url = sb.storage.from('avatars').getPublicUrl(path).data.publicUrl;
+        } catch (e) { /* Anmeldung geht auch ohne Bild durch */ }
+      }
       const r = await sb.from('signups').insert(d);
       let mailed = false;
       if (C.signupMail) {
         try {
           const m = await fetch('https://formsubmit.co/ajax/' + encodeURIComponent(C.signupMail), { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-            body: JSON.stringify({ _subject: 'Makropole Hamburgg – neue Anmeldung: ' + d.nickname, _template: 'table', _captcha: 'false', Nickname: d.nickname, Vorname: d.vorname, 'E-Mail': d.email, 'Kill Team': d.kill_team || '–', Nachricht: d.notiz || '–' }) });
+            body: JSON.stringify({ _subject: 'Makropole Hamburgg – neue Anmeldung: ' + d.nickname, _template: 'table', _captcha: 'false', Nickname: d.nickname, Vorname: d.vorname, 'E-Mail': d.email, Fraktion: d.faction ? fShort(d.faction) : 'unentschieden', Profilbild: d.avatar_url || '–', Nachricht: d.notiz || '–' }) });
           mailed = m.ok;
         } catch (e) { mailed = false; }
       }
@@ -601,9 +627,9 @@
       ${mapBlock(false)}
       <h2>Anmeldungen</h2>
       ${S.signups === null ? '<div class="panel"><p class="muted">Die Tabelle für Anmeldungen fehlt noch: <b>supabase/update-2026-12-21-anmeldung.sql</b> einmal im Supabase-SQL-Editor ausführen.</p></div>'
-        : `<div class="tablewrap"><table><thead><tr><th>Nickname</th><th>Vorname / E-Mail</th><th>Kill Team / Nachricht</th><th>Eingang</th><th></th></tr></thead><tbody>
-        ${(S.signups || []).map(x => `<tr${x.done ? ' class="muted"' : ''}><td><b>${esc(x.nickname)}</b></td><td>${esc(x.vorname)}<br><a href="mailto:${esc(x.email)}">${esc(x.email)}</a></td><td>${esc(x.kill_team || '–')}${x.notiz ? `<br><span class="muted">${esc(x.notiz)}</span>` : ''}</td><td>${fmtDate(x.created_at)}</td>
-          <td>${x.done ? 'erledigt' : `<button class="btn small" data-sutake="${esc(x.nickname)}" data-suid="${x.id}">Anlegen</button>`} <button class="btn small danger" data-sudel="${x.id}">Löschen</button></td></tr>`).join('') || '<tr><td colspan="5" class="muted">Noch keine Anmeldungen. Link zum Formular: #/anmeldung</td></tr>'}
+        : `<div class="tablewrap"><table><thead><tr><th>Nickname</th><th>Vorname / E-Mail</th><th>Fraktion / Nachricht</th><th>Eingang</th><th></th></tr></thead><tbody>
+        ${(S.signups || []).map(x => `<tr${x.done ? ' class="muted"' : ''}><td>${x.avatar_url ? `<img class="su-av" src="${esc(x.avatar_url)}" alt="">` : ''}<b>${esc(x.nickname)}</b></td><td>${esc(x.vorname)}<br><a href="mailto:${esc(x.email)}">${esc(x.email)}</a></td><td>${x.faction && T.factions[x.faction] ? esc(fShort(x.faction)) : 'unentschieden'}${x.notiz ? `<br><span class="muted">${esc(x.notiz)}</span>` : ''}</td><td>${fmtDate(x.created_at)}</td>
+          <td>${x.done ? 'erledigt' : `<button class="btn small" data-sutake="${esc(x.nickname)}" data-suav="${esc(x.avatar_url || '')}" data-suid="${x.id}">Anlegen</button>`} <button class="btn small danger" data-sudel="${x.id}">Löschen</button></td></tr>`).join('') || '<tr><td colspan="5" class="muted">Noch keine Anmeldungen. Link zum Formular: #/anmeldung</td></tr>'}
       </tbody></table></div>`}
       <h2>Spieler</h2>
       <div class="panel"><div class="row2"><div><label class="f" for="p-nick">Nickname</label><input id="p-nick" maxlength="40"></div><div><label class="f" for="p-code">Zugangscode</label><input id="p-code" maxlength="40" placeholder="mind. 4 Zeichen"></div></div>
@@ -633,7 +659,7 @@
       toast('Spieler gespeichert'); await loadAll(); viewGM();
     });
     $$('[data-sutake]', app).forEach(b => b.addEventListener('click', async () => {
-      $('#p-nick').value = b.dataset.sutake; $('#p-code').focus();
+      $('#p-nick').value = b.dataset.sutake; $('#p-av').value = b.dataset.suav || ''; $('#p-code').focus();
       await sb.from('signups').update({ done: true }).eq('id', b.dataset.suid);
       toast('Nickname übernommen – jetzt Zugangscode vergeben und speichern');
     }));
