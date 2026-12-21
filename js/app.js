@@ -345,8 +345,7 @@
   }
   function viewFaq() {
     const link = (url, txt, wait) => url ? `<a class="btn${url[0] === '#' ? ' primary' : ''}" href="${esc(url)}"${url[0] === '#' ? '' : ' target="_blank" rel="noopener"'}>${txt}</a>` : `<button class="btn" disabled>${wait}</button>`;
-    app.innerHTML = `<section class="welcome" aria-labelledby="welcome-h">
-      <img class="lecturer big" src="${servoSrc()}" alt="" width="132" height="150">
+    app.innerHTML = `<div class="welcome-wrap"><section class="welcome" aria-labelledby="welcome-h">
       <h1 class="title" id="welcome-h">Willkommen in der Makropole Hamburgg!</h1>
       <p class="welcome-lead">Herzlich willkommen in der Kampagne. Was wird jetzt von dir erwartet?</p>
       <ol class="welcome-steps">
@@ -357,6 +356,10 @@
         <li><b>Lies dir die Erklärungen unten durch.</b> So verstehst du, wie die Kampagne funktioniert und wie du die Seite bedienst. Mehr dazu findest du auch unter <a href="#/karte">Karte</a>, <a href="#/felder">Feldeffekte</a> und <a href="#/nemesis">Nemesis</a>.</li>
       </ol>
     </section>
+    <aside class="speaker" aria-label="Hinweis">
+      <img src="${servoSrc()}" alt="Sprechender Servoschädel" width="200" height="210">
+      <p class="speech">Klicke bitte auf alles, über das du mehr erfahren möchtest.</p>
+    </aside></div>
     <h2 class="title faq-h">FAQ</h2><p class="lead">Alles Wichtige zur Kampagne auf einen Blick.</p>
       ${T.faq.map(([q, a]) => `<details class="faq"><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join('')}`;
   }
