@@ -319,3 +319,6 @@ a.rank-help { border-color: var(--green); margin: 0 auto 18px; max-width: 720px;
 .story-text b { color: var(--green); font-weight: 700; }
 .story-q { font-family: var(--pix); font-size: 26px !important; color: var(--green); line-height: 1.2 !important; }
 .story .cta-row { justify-content: center; }
+.log-entry { position: relative; padding-top: 10px; margin-bottom: 18px; }
+.log-head { font-family: var(--pix); font-size: 18px !important; color: var(--amber); margin: 0 0 4px !important; letter-spacing: .03em; }
+.log-entry h2 { font-family: var(--pix); font-weight: 400; font-size: 28px; color: var(--green); margin: 0 0 4px; }

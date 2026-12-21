@@ -280,8 +280,8 @@
       <div class="story-skulls">${pick.map((src, i) => `<img src="${src}" alt="${i === 1 ? 'Sprechende Servoschädel' : ''}" width="200" height="210">`).join('')}</div>
       <p class="speech story-speech">${esc(St.speech)}</p>
       <h1 class="title">${esc(St.title)}</h1>
-      <p class="info-kicker">${esc(St.chapter)}</p>
-      <div class="story-text">${St.paragraphs.map((t, i) => `<p${i === 1 ? ' class="story-q"' : ''}>${rich(t)}</p>`).join('')}</div>
+      ${St.entries.map(e => `<article class="story-text log-entry"><p class="log-head">${esc(St.logPrefix)}-${esc(e.date)}</p>
+        <h2>${esc(e.title)}</h2>${e.paragraphs.map((t, i) => `<p${i === 1 ? ' class="story-q"' : ''}>${rich(t)}</p>`).join('')}</article>`).join('')}
       <div class="cta-row mt"><a class="btn primary" href="#/faq">So spielst du mit</a><a class="btn" href="#/karte">Zur Karte</a></div>
     </div>`;
   }
