@@ -127,7 +127,8 @@ window.MAKRO_CONTENT = {
     ]
   },
   info: {
-    mode: 'Standard = normales Kill-Team-Spiel. Narrativ = Story-Mission der Kampagne (folgt).',
+    mode: 'Standard = normales Kill-Team-Spiel. Narrativ = Mission mit festen Vorgaben (White Dwarf, frühere Kill-Team-Bücher, NPC-Missionen, Secret Missions).',
+    narrVp: 'Vergibt die Mission eigene Siegpunkte, gilt das normale System. Sonst bekommt jeder Spieler pauschal 1 Ruhm und 1 Kampagnenpunkt.',
     terrain: 'Ihr habt mit der Geländebedingung des Feldes gespielt (siehe Feldeffekte). Gibt beiden Spielern +1 Ruhm.',
     nemesis: 'Ihr habt ein Nemesis-Spiel gespielt. Gibt beiden Spielern +1 Ruhm.',
     kp: 'Kampagnenpunkte (KP): 5 Siegpunkte = 1 KP, der Sieger bekommt +1. KP setzt ihr in Kartenfelder.',
@@ -157,7 +158,7 @@ window.MAKRO_CONTENT = {
   },
   // FAQ: fünf Themenbereiche, jeder mit eigener Unterseite (#/info/<slug>).
   // Einträge: [Frage, Antwort, optional [Linktext, Ziel]]
-  info: [
+  infoPages: [
     { slug: 'einstieg', title: 'Einstieg', question: 'Was ist das – und kann ich mitmachen?',
       teaser: 'Wie die Kampagne funktioniert, wer mitmachen kann und wie du dich anmeldest.',
       speech: '+++ Aufmerksamkeit, Rekrut. Das Oberkommando erklärt es nur einmal. +++', howto: true,

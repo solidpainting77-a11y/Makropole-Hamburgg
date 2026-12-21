@@ -178,7 +178,7 @@ language plpgsql security definer set search_path = public, extensions as $$
 declare
   me uuid; opp uuid; fa text; fb text;
   at int; ak int; ap int; ac int; bt int; bk int; bp int; bc int;
-  vpa int; vpb int; win uuid; bonus int; kpa int; kpb int; rpa int; rpb int;
+  vpa int; vpb int; win uuid; bonus int; gmode text; flat boolean; kpa int; kpb int; rpa int; rpb int;
   gid uuid; pl jsonb; side text; fld text; amount int; suma int := 0; sumb int := 0;
 begin
   me := public.verify_player(p_nick, p_code);
@@ -198,6 +198,9 @@ begin
     raise exception 'Bereits gemeldet: dieselben Spieler mit denselben Lagern innerhalb von 48 Stunden';
   end if;
 
+  gmode := case when g->>'mode' = 'narrativ' then 'narrativ' else 'standard' end;
+  flat := gmode = 'narrativ' and not coalesce((g->>'narr_vp')::boolean, false);
+
   at := greatest(coalesce((g->>'a_tac')::int,0),0); ak := greatest(coalesce((g->>'a_kill')::int,0),0);
   ap := greatest(coalesce((g->>'a_primary')::int,0),0); ac := greatest(coalesce((g->>'a_crit')::int,0),0);
   bt := greatest(coalesce((g->>'b_tac')::int,0),0); bk := greatest(coalesce((g->>'b_kill')::int,0),0);
@@ -210,6 +213,12 @@ begin
   kpa := vpa / 5 + (case when win = me then 1 else 0 end);
   kpb := vpb / 5 + (case when win = opp then 1 else 0 end);
   rpa := ap + bonus; rpb := bp + bonus;
+  -- Narrative Mission ohne eigene Siegpunkte: Pauschale 1 Kampagnenpunkt + 1 Ruhm (plus Boni) für jeden Spieler
+  if flat then
+    at := 0; ak := 0; ap := 0; ac := 0; bt := 0; bk := 0; bp := 0; bc := 0;
+    vpa := 0; vpb := 0; win := null;
+    kpa := 1; kpb := 1; rpa := 1 + bonus; rpb := 1 + bonus;
+  end if;
 
   for pl in select * from jsonb_array_elements(coalesce(g->'placements','[]'::jsonb)) loop
     side := pl->>'side'; fld := pl->>'field'; amount := (pl->>'kp')::int;
@@ -226,7 +235,7 @@ begin
   insert into public.games (played_on, mode, player_a, player_b, faction_a, faction_b, team_a, team_b, map, crit_op,
     terrain, weather, nemesis, a_tac, a_kill, a_primary, a_crit, b_tac, b_kill, b_primary, b_crit,
     vp_a, vp_b, winner, kp_a, kp_b, rp_a, rp_b)
-  values (coalesce((g->>'played_on')::date, current_date), 'standard', me, opp, fa, fb,
+  values (coalesce((g->>'played_on')::date, current_date), gmode, me, opp, fa, fb,
     left(g->>'team_a',80), left(g->>'team_b',80), left(g->>'map',80), left(g->>'crit_op',80),
     coalesce((g->>'terrain')::boolean,false), coalesce((g->>'weather')::boolean,false), coalesce((g->>'nemesis')::boolean,false),
     at, ak, ap, ac, bt, bk, bp, bc, vpa, vpb, win, kpa, kpb, rpa, rpb)

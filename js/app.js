@@ -365,12 +365,12 @@
       <p class="speech">Klicke bitte auf alles, über das du mehr erfahren möchtest.</p>
     </aside></div>
     <h2 class="title faq-h">FAQ</h2><p class="lead">Alles Wichtige zur Kampagne in fünf Schritten – von der Anmeldung bis zu den Secret Missions.</p>
-      <div class="info-cards">${T.info.map((x, i) => `<a class="info-card" href="#/info/${x.slug}"><span class="ic-n">${i + 1}</span><span class="ic-t"><b>${esc(x.title)}</b><span>${esc(x.question)}</span><small>${esc(x.teaser)}</small></span><span class="faq-go" aria-hidden="true">→</span></a>`).join('')}</div>`;
+      <div class="info-cards">${T.infoPages.map((x, i) => `<a class="info-card" href="#/info/${x.slug}"><span class="ic-n">${i + 1}</span><span class="ic-t"><b>${esc(x.title)}</b><span>${esc(x.question)}</span><small>${esc(x.teaser)}</small></span><span class="faq-go" aria-hidden="true">→</span></a>`).join('')}</div>`;
   }
 
   // ---------- So läuft die Kampagne (aus dem FAQ verlinkt) ----------
   function viewInfo(slug) {
-    const list = T.info, i = Math.max(0, list.findIndex(x => x.slug === slug)), P = list[i], H = T.howto;
+    const list = T.infoPages, i = Math.max(0, list.findIndex(x => x.slug === slug)), P = list[i], H = T.howto;
     const prev = list[i - 1], next = list[i + 1];
     app.innerHTML = `<div class="howto">
       <div class="howto-head"><img src="${servoSrc()}" alt="Sprechender Servoschädel" width="220" height="230"><p class="speech">${esc(P.speech)}</p></div>
@@ -459,12 +459,15 @@
   // ---------- Ergebnis-App (Assistent) ----------
   let W = null;
   function newWizard() {
-    return { step: 1, nick: '', code: '', me: null, opp: '', mode: 'standard', terrain: false, weather: false, nemesis: false,
+    return { step: 1, nick: '', code: '', me: null, opp: '', mode: 'standard', narr_vp: false, terrain: false, weather: false, nemesis: false,
       date: today(), fa: '', fb_sel: '', team_a: '', team_b: '', map: '', crit_op: '',
       a_tac: 0, a_kill: 0, a_primary: 0, a_crit: 0, b_tac: 0, b_kill: 0, b_primary: 0, b_crit: 0,
       alloc: { a: [], b: [] }, result: null, error: '' };
   }
+  const flatNarr = w => w.mode === 'narrativ' && !w.narr_vp;   // narrative Mission ohne eigene Siegpunkte → Pauschale
   function calc(w) {
+    const bonusF = (w.terrain ? 1 : 0) + (w.nemesis ? 1 : 0);
+    if (flatNarr(w)) return { vpa: 0, vpb: 0, win: null, kpa: 1, kpb: 1, rpa: 1 + bonusF, rpb: 1 + bonusF, bonus: bonusF, flat: true };
     const vpa = +w.a_tac + +w.a_kill + +w.a_primary + +w.a_crit, vpb = +w.b_tac + +w.b_kill + +w.b_primary + +w.b_crit;
     const win = vpa > vpb ? 'a' : vpb > vpa ? 'b' : null;
     const bonus = (w.terrain ? 1 : 0) + (w.nemesis ? 1 : 0);
@@ -489,7 +492,9 @@
       h = stepHead(2, 'Wer hat gespielt?') + `<p class="lead">Du bist <b class="ok">${esc(nick(w.me))}</b>.</p>
         <label class="f" for="w-opp">Gegner</label><select id="w-opp"><option value="">– Gegner wählen –</option>${S.players.filter(p => p.id !== w.me).map(p => `<option value="${p.id}"${w.opp === p.id ? ' selected' : ''}>${esc(p.nickname)}</option>`).join('')}</select>
         <label class="f">Spielart ${iBtn('mode')}</label>
-        <div class="factions"><button type="button" class="fbtn" aria-pressed="true"><b>Standard</b>Kill Team</button><button type="button" class="fbtn" disabled><b>Narrativ</b>folgt</button></div>
+        <div class="factions">${[['standard', 'Standard', 'Kill Team'], ['narrativ', 'Narrativ', 'Mission']].map(([k, a, b]) => `<button type="button" class="fbtn" data-mode="${k}" aria-pressed="${w.mode === k}"><b>${a}</b>${b}</button>`).join('')}</div>
+        ${w.mode === 'narrativ' ? `<div class="check"><input type="checkbox" id="w-narr_vp"${w.narr_vp ? ' checked' : ''}><label for="w-narr_vp">Die Mission vergibt eigene Siegpunkte</label>${iBtn('narrVp')}</div>
+        <p class="muted">${w.narr_vp ? 'Normales System: Punkte eintragen, daraus werden Kampagnenpunkte und Ruhm.' : 'Pauschale: Jeder Spieler bekommt 1 Ruhm und 1 Kampagnenpunkt.'}</p>` : ''}
         ${['terrain', 'nemesis'].map(k => `<div class="check"><input type="checkbox" id="w-${k}"${w[k] ? ' checked' : ''}><label for="w-${k}">${{ terrain: 'Geländebedingung des Feldes gespielt', nemesis: 'Nemesis-Spiel' }[k]} <span class="muted">(+1 Ruhm)</span></label>${iBtn(k)}</div>`).join('')}`;
     } else if (w.step === 3) {
       h = stepHead(3, 'Datum & Lager') + `<label class="f" for="w-date">Datum des Spiels</label><input id="w-date" type="date" value="${esc(w.date)}" max="${today()}">
@@ -506,7 +511,10 @@
       h = stepHead(4, 'Spieldaten') + `<div class="row2"><div><label class="f" for="w-ta">Dein Kill Team</label><input id="w-ta" value="${esc(w.team_a)}" maxlength="80"></div>
         <div><label class="f" for="w-tb">Kill Team ${esc(nick(w.opp))}</label><input id="w-tb" value="${esc(w.team_b)}" maxlength="80"></div></div>
         <label class="f" for="w-map">Map / Kartenfeld, auf dem gespielt wurde</label><input id="w-map" value="${esc(w.map)}" maxlength="80" placeholder="z. B. F4 oder Killzone-Name">
-        <label class="f" for="w-crit">Crit Op</label><input id="w-crit" value="${esc(w.crit_op)}" maxlength="80">`;
+        <label class="f" for="w-crit">${w.mode === 'narrativ' ? 'Mission (Name und Quelle, z. B. White Dwarf 512)' : 'Crit Op'}</label><input id="w-crit" value="${esc(w.crit_op)}" maxlength="80">`;
+    } else if (w.step === 5 && flatNarr(w)) {
+      const c = calc(w);
+      h = stepHead(5, 'Punkte') + `<div class="panel"><p><b>Narrative Mission ohne eigene Siegpunkte.</b></p><p>Jeder Spieler bekommt pauschal <b>1 Kampagnenpunkt</b> und <b>${c.rpa} Ruhm</b>${c.bonus ? ' (1 Ruhm Pauschale + ' + c.bonus + ' Bonus)' : ''}. Hier gibt es nichts einzutragen.</p></div>`;
     } else if (w.step === 5) {
       const cols = [['tac', 'Tac/Tech Op'], ['kill', 'Kill Op'], ['primary', 'Primary'], ['crit', 'Crit Op']];
       h = stepHead(5, 'Punkte') + `<div class="tablewrap"><table class="ptable"><thead><tr><th></th><th class="num">${esc(nick(w.me))}</th><th class="num">${esc(nick(w.opp))}</th></tr></thead><tbody>
@@ -514,8 +522,8 @@
         </tbody></table></div><p class="muted">Der Sieger wird automatisch ermittelt.</p>`;
     } else if (w.step === 6) {
       const c = calc(w);
-      h = stepHead(6, 'Zwischenergebnis') + `<div class="panel"><div class="result-big">${c.vpa} : ${c.vpb}</div>
-        <p>${c.win ? `Sieger: <b class="f-${c.win === 'a' ? w.fa : fb(w)}">${esc(nick(c.win === 'a' ? w.me : w.opp))}</b>` : 'Unentschieden'}</p>
+      h = stepHead(6, 'Zwischenergebnis') + `<div class="panel"><div class="result-big">${c.flat ? 'Narrative Mission' : c.vpa + ' : ' + c.vpb}</div>
+        <p>${c.flat ? 'Pauschale für beide Spieler' : c.win ? `Sieger: <b class="f-${c.win === 'a' ? w.fa : fb(w)}">${esc(nick(c.win === 'a' ? w.me : w.opp))}</b>` : 'Unentschieden'}</p>
         <table><thead><tr><th></th><th class="num">${esc(nick(w.me))}</th><th class="num">${esc(nick(w.opp))}</th></tr></thead><tbody>
         <tr><td>Kampagnenpunkte ${iBtn('kp')}</td><td class="num">${c.kpa}</td><td class="num">${c.kpb}</td></tr>
         <tr><td>Ruhm ${iBtn('rp')}</td><td class="num">${c.rpa}</td><td class="num">${c.rpb}</td></tr></tbody></table></div>`;
@@ -535,7 +543,7 @@
     } else if (w.step === 9) {
       const c = calc(w);
       h = stepHead(9, 'Einsatz senden') + `<div class="panel"><p><b class="f-${w.fa}">${esc(nick(w.me))}</b> vs <b class="f-${fb(w)}">${esc(nick(w.opp))}</b> · ${fmtDate(w.date)}</p>
-        <div class="result-big">${c.vpa} : ${c.vpb}</div><p>KP ${c.kpa} / ${c.kpb} · Ruhm ${c.rpa} / ${c.rpb}</p>
+        <div class="result-big">${c.flat ? 'Narrative Mission' : c.vpa + ' : ' + c.vpb}</div><p>KP ${c.kpa} / ${c.kpb} · Ruhm ${c.rpa} / ${c.rpb}</p>
         <p class="muted">Felder: ${['a', 'b'].map(s => w.alloc[s].map(x => M.label(x.field) + '+' + x.kp).join(', ') || '–').join(' | ')}</p></div>`;
     } else if (w.step === 10) {
       const r = w.result, fields = [...new Set([...w.alloc.a, ...w.alloc.b].map(x => x.field))];
@@ -552,10 +560,10 @@
   function readWizard() {
     const w = W, v = id => { const el = $('#' + id); return el ? el.value : undefined; };
     if (w.step === 1) { w.nick = v('w-nick') || ''; w.code = v('w-code') || ''; }
-    if (w.step === 2) { w.opp = v('w-opp') || ''; ['terrain', 'nemesis'].forEach(k => w[k] = $('#w-' + k).checked); }
+    if (w.step === 2) { w.opp = v('w-opp') || ''; ['terrain', 'nemesis'].forEach(k => w[k] = $('#w-' + k).checked); const nv = $('#w-narr_vp'); if (nv) w.narr_vp = nv.checked; }
     if (w.step === 3) { w.date = v('w-date') || today(); w.fa = v('w-fa') || ''; w.fb_sel = v('w-fb') || w.fb_sel; }
     if (w.step === 4) { w.team_a = v('w-ta'); w.team_b = v('w-tb'); w.map = v('w-map'); w.crit_op = v('w-crit'); }
-    if (w.step === 5) ['a', 'b'].forEach(s => ['tac', 'kill', 'primary', 'crit'].forEach(k => { const n = parseInt(v(`w-${s}_${k}`), 10); w[s + '_' + k] = isNaN(n) ? 0 : Math.max(0, Math.min(30, n)); }));
+    if (w.step === 5 && !flatNarr(w)) ['a', 'b'].forEach(s => ['tac', 'kill', 'primary', 'crit'].forEach(k => { const n = parseInt(v(`w-${s}_${k}`), 10); w[s + '_' + k] = isNaN(n) ? 0 : Math.max(0, Math.min(30, n)); }));
   }
   async function nextStep() {
     const w = W; readWizard();
@@ -586,9 +594,9 @@
       $('#w-next').disabled = true;
       const merge = list => { const m = {}; list.forEach(x => m[x.field] = (m[x.field] || 0) + x.kp); const out = []; Object.entries(m).forEach(([f, k]) => { while (k > 0) { const n = Math.min(4, k); out.push({ field: f, kp: n }); k -= n; } }); return out; };
       const placements = [...merge(w.alloc.a).map(x => ({ side: 'a', ...x })), ...merge(w.alloc.b).map(x => ({ side: 'b', ...x }))];
-      const g = { opponent_id: w.opp, faction_a: w.fa, faction_b: fb(w), played_on: w.date, team_a: w.team_a, team_b: w.team_b, map: w.map, crit_op: w.crit_op,
-        terrain: w.terrain, weather: false, nemesis: w.nemesis, a_tac: w.a_tac, a_kill: w.a_kill, a_primary: w.a_primary, a_crit: w.a_crit,
-        b_tac: w.b_tac, b_kill: w.b_kill, b_primary: w.b_primary, b_crit: w.b_crit, placements };
+      const g = { mode: w.mode, narr_vp: w.narr_vp, opponent_id: w.opp, faction_a: w.fa, faction_b: fb(w), played_on: w.date, team_a: w.team_a, team_b: w.team_b, map: w.map, crit_op: w.crit_op,
+        terrain: w.terrain, weather: false, nemesis: w.nemesis, ...(flatNarr(w) ? {} : { a_tac: w.a_tac, a_kill: w.a_kill, a_primary: w.a_primary, a_crit: w.a_crit,
+        b_tac: w.b_tac, b_kill: w.b_kill, b_primary: w.b_primary, b_crit: w.b_crit }), placements };
       const r = await sb.rpc('submit_game', { p_nick: w.nick, p_code: w.code, g });
       if (r.error) { $('#w-next').disabled = false; return fail(errText(r.error)); }
       w.result = r.data; w.code = '';
@@ -606,6 +614,8 @@
     }));
     const next = $('#w-next'); if (next) next.addEventListener('click', nextStep);
     const back = $('#w-back'); if (back) back.addEventListener('click', () => { readWizard(); w.step--; viewWizard(); });
+    $$('[data-mode]', app).forEach(b => b.addEventListener('click', () => { readWizard(); w.mode = b.dataset.mode; viewWizard(); }));
+    { const nv = $('#w-narr_vp', app); if (nv) nv.addEventListener('change', () => { readWizard(); viewWizard(); }); }
     ['#w-fa', '#w-fb'].forEach(id => { const el = $(id, app); if (el) el.addEventListener('change', () => { readWizard(); viewWizard(); }); });
     const add = $('#w-add'); if (add) add.addEventListener('click', () => { const side = w.step === 7 ? 'a' : 'b'; w.alloc[side].push({ field: $('#w-field').value, kp: parseInt($('#w-kp').value, 10) }); viewWizard(); });
     $$('[data-del]', app).forEach(b => b.addEventListener('click', () => { const side = w.step === 7 ? 'a' : 'b'; w.alloc[side].splice(+b.dataset.del, 1); viewWizard(); }));
