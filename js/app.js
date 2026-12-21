@@ -274,6 +274,7 @@
   // ---------- Missionen / FAQ ----------
   function viewMissions() {
     app.innerHTML = `<img class="lecturer" src="${servoSrc()}" alt="" width="132" height="150"><h1 class="title">Missionen</h1><p class="lead">Jedes Feld hat vier Secret Missions. Sie werden freigeschaltet, sobald auf dem Feld genug Punkte liegen (${(T.missionTiers || []).join(' / ')}). Jede Mission gibt es dann als 1–2-seitiges A4-PDF mit Story, Karte und Missionsregeln.</p>
+      <div class="panel nem-how"><h3>${esc(T.narrative.title)}</h3><p class="nem-intro">${esc(T.narrative.intro)}</p><div class="nem-steps three">${T.narrative.blocks.map(([h, l], i) => `<section><h4><span>${i + 1}</span>${esc(h)}</h4><ul>${l.map(x => `<li>${esc(x)}</li>`).join('')}</ul></section>`).join('')}</div></div>
       <div class="panel"><h3>Funkstille</h3><p>Das Oberkommando hat noch keine Mission freigegeben. Haltet die Vox-Kanäle offen.</p>
       ${C.discordUrl ? `<a class="btn" href="${esc(C.discordUrl)}" target="_blank" rel="noopener">Zum Discord</a>` : `<button class="btn" disabled>Discord-Link folgt</button>`}</div>`;
   }

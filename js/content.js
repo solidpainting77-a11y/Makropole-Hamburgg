@@ -98,6 +98,16 @@ window.MAKRO_CONTENT = {
   // Kurzbeschreibung je Feld (Infobox neben dem Namen), Schlüssel = Feldnummer, z. B. 'F4': 'Text …'
   fieldIntro: {},
   // Nemesis-System (Stand Gesprächsnotizen; offene Punkte stehen auf der Seite)
+  // Missionen-Seite: Erklärbox zu narrativen Missionen
+  narrative: {
+    title: 'Narrative Missionen',
+    intro: 'Neben normalen Spielen zählen auch narrative Missionen für die Kampagne.',
+    blocks: [
+      ['Was zählt dazu?', ['Eine Mission mit festen Vorgaben – Aufstellung, Ziele, Sonderregeln.', 'Aus dem White Dwarf, aus einem früheren Kill-Team-Buch oder eine NPC-Mission.', 'Später auch die Secret Missions der Kampagne.']],
+      ['Was gibt es dafür?', ['Pauschal 1 Ruhm und 1 Siegpunkt für jeden Spieler.', 'Gilt, wenn die Mission keine eigenen Siegpunkte vergibt.']],
+      ['Mission mit Siegpunkten?', ['Dann gilt das normale System: Siegpunkte eintragen, daraus werden Kampagnenpunkte und Ruhm.', 'Der Pauschalbonus entfällt.']]
+    ]
+  },
   nemesis: {
     intro: 'Wer immer wieder gegen denselben Gegner verliert, bekommt gegen diesen Nemesis Vorteile – damit Revanchen spannend bleiben. Ein Nemesis-Spiel bringt außerdem beiden Spielern +1 Ruhm.',
     stages: [

@@ -306,3 +306,4 @@ a.rank-help { border-color: var(--green); margin: 0 auto 18px; max-width: 720px;
 .nem-steps ul { margin: 0; padding-left: 1.1em; }
 .nem-steps li { margin: 3px 0; }
 .nem-intro { font-size: 17px; margin: 0 0 14px; padding: 10px 12px; border-left: 4px solid var(--green); background: var(--panel2); }
+@media (min-width: 900px) { .nem-steps.three { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
