@@ -342,9 +342,9 @@
   }
   function viewNemesis() {
     const N = T.nemesis;
-    app.innerHTML = `<img class="lecturer" src="${servoSrc()}" alt="" width="132" height="150"><h1 class="title">Nemesis</h1><p class="lead">${esc(N.intro)}</p>
+    app.innerHTML = `<img class="lecturer" src="${servoSrc()}" alt="" width="132" height="150"><h1 class="title">Nemesis-System</h1><p class="lead">${esc(N.intro)}</p>
       <div class="panel"><h3>Die Stufen</h3><dl class="nem">${N.stages.map(([s, t]) => `<dt>${esc(s)}</dt><dd>${esc(t)}</dd>`).join('')}</dl></div>
-      ${N.open.length ? `<div class="panel"><h3>Noch in Arbeit</h3><ul>${N.open.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>` : ''}`;
+      <div class="panel nem-how"><h3>${esc(N.howTitle)}</h3>${N.how.map(x => `<p>${esc(x)}</p>`).join('')}</div>`;
   }
   function viewFaq() {
     const link = (url, txt, wait) => url ? `<a class="btn${url[0] === '#' ? ' primary' : ''}" href="${esc(url)}"${url[0] === '#' ? '' : ' target="_blank" rel="noopener"'}>${txt}</a>` : `<button class="btn" disabled>${wait}</button>`;

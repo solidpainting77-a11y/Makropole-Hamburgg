@@ -104,10 +104,17 @@ window.MAKRO_CONTENT = {
       ['Stufe 1', 'Ein kostenloser Reroll.'],
       ['Stufe 2', 'Ein kostenloser Command Point.'],
       ['Stufe 3', 'Ein zusätzlicher Ausrüstungsgegenstand.'],
-      ['Stufe 4', 'Siegpunkt-Vorsprung zu Spielbeginn.'],
+      ['Stufe 4', 'W6 Siegpunkte Vorsprung zu Spielbeginn.'],
       ['Stufe 5', 'Einen Ploy des Gegners verbieten – du kennst seine Tricks.']
     ],
-    open: ['Ab wie vielen Niederlagen gegen denselben Gegner beginnt welche Stufe?', 'Schließt jede Stufe die vorherigen ein?', 'Wie viele Siegpunkte Vorsprung gibt Stufe 4?']
+    howTitle: 'So funktioniert’s',
+    how: [
+      'Spielst du öfter gegen denselben Gegner und verlierst immer wieder, kannst du gegen ihn eine Fehde ausrufen.',
+      'Ab dem Moment, in dem die Fehde ausgerufen ist, bekommt der Verlierer Nemesis-Stufen – eine Stufe pro Niederlage. Hast du 5 Spiele gegen deinen Erzfeind gemacht, alle 5 verloren und alle 5 unter dem Nemesis-System gespielt, bist du auf Stufe 5.',
+      'Jede Stufe schließt die vorherigen mit ein. Wer auf Stufe 4 ist, hat also alle Boni von Stufe 1 bis 4.',
+      'Beide Spieler müssen einverstanden sein, mit dem Nemesis-System zu spielen. Deshalb ist es freiwillig.',
+      'Dafür bekommen beide Spieler mehr Ruhm: Eine Fehde gibt dem Spiel mehr Tiefe und mehr Story – und genau das belohnt die Kampagne mit Ruhm.'
+    ]
   },
   info: {
     mode: 'Standard = normales Kill-Team-Spiel. Narrativ = Story-Mission der Kampagne (folgt).',
@@ -186,7 +193,7 @@ window.MAKRO_CONTENT = {
       qa: [
         ['Was bedeuten die Felder mit Schloss?', 'Diese Felder sind noch gesperrt. Sie öffnen sich im Lauf der Kampagne in zwei Wellen, und mit ihnen wächst die Karte. Was hinter einem Schloss liegt, erfahrt ihr erst, wenn es aufgeht.'],
         ['Was sind Secret Missions, und ab wann gibt es sie?', 'Jedes Feld hat vier Secret Missions. Sie schalten sich frei, sobald auf dem Feld genug Kampagnenpunkte gesetzt wurden. Es sind besondere Story-Missionen mit eigener Karte und eigenen Zielen, die ihr gezielt verabredet. Ab Februar geht es los.', ['Zu den Missionen', '#/missionen']],
-        ['Wie funktioniert das Nemesis-System?', 'Hat dich ein Gegner mehrfach besiegt, kann er zu deiner Nemesis werden – und du bekommst Vorteile gegen ihn. Ein Nemesis-Spiel bringt außerdem beiden Spielern 1 Ruhm extra. Die Stufen stehen auf der Seite „Nemesis“.', ['Zur Nemesis-Seite', '#/nemesis']],
+        ['Wie funktioniert das Nemesis-System?', 'Verlierst du immer wieder gegen denselben Gegner, kannst du gegen ihn eine Fehde ausrufen – wenn ihr beide einverstanden seid. Ab dann bekommt der Verlierer pro Niederlage eine Nemesis-Stufe mit Vorteilen gegen seinen Erzfeind, und jede Stufe schließt die vorherigen ein. Weil eine Fehde mehr Story ins Spiel bringt, bekommen beide Spieler dafür Ruhm extra. Die Stufen stehen auf der Seite „Nemesis-System“.', ['Zur Nemesis-Seite', '#/nemesis']],
         ['Wie oft gibt es Neuigkeiten?', 'Alle 14 Tage endet eine Runde, und der Lagebericht zeigt, wer vorne liegt und welche Felder gewechselt haben. Neuigkeiten, neue Story-Kapitel und Termine kommen in die WhatsApp-Gruppe und auf den Discord-Server.', ['Zum Lagebericht', '#/bericht']]
       ] }
   ]
