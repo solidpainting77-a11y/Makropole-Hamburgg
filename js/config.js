@@ -4,5 +4,6 @@ window.MAKRO_CONFIG = {
   supabaseKey: 'sb_publishable_SforxiIcnhVbgBt2iILdIQ_VLXblFVY',
   discordUrl: 'https://discord.gg/gMyQjj9jb3',
   whatsappUrl: 'https://chat.whatsapp.com/JWQmncs8vyH3p5PoU2q1Ct',
-  signupUrl: ''     // Link zur Anmeldung (Spielerprofil anlegen), z. B. ein Formular
+  signupUrl: '#/anmeldung',   // Anmeldeformular (nur über den Willkommensbereich erreichbar)
+  signupMail: ''    // Gmail-Adresse: jede Anmeldung kommt zusätzlich per Mail (über formsubmit.co)
 };

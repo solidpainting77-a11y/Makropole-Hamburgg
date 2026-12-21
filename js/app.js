@@ -43,6 +43,8 @@
     if (!S.isAdmin) { S.adminFields = null; return; }
     const r = await sb.from('fields').select('*').order('label');
     S.adminFields = r.error ? null : r.data;
+    const su = await sb.from('signups').select('*').order('created_at', { ascending: false });
+    S.signups = su.error ? null : su.data;
   }
   const player = id => S.players.find(p => p.id === id);
   const nick = id => (player(id) || {}).nickname || '?';
@@ -81,12 +83,12 @@
   }
   function route() {
     const h = location.hash.replace(/^#\/?/, '').split('/')[0] || 'karte';
-    const r = ROUTES.find(x => x[0] === h) ? h : 'karte';
+    const r = ROUTES.find(x => x[0] === h) || h === 'anmeldung' ? h : 'karte';
     renderNav(r);
     app.classList.remove('wide');
     if (!S.loaded) return;
     if (S.loadError && r !== 'spielleiter') { app.innerHTML = `<h1 class="title">Verbindung gestört</h1><div class="panel"><p class="err">${esc(S.loadError)}</p><p class="muted">Die Datenbank antwortet nicht. Falls die Kampagne länger pausiert war, muss die Spielleitung das Supabase-Projekt wieder starten.</p></div>`; return; }
-    ({ karte: viewMap, eintragen: viewWizard, felder: viewFields, ergebnisse: viewResults, ranking: viewRanking, spieler: viewPlayers, missionen: viewMissions, bericht: viewReport, nemesis: viewNemesis, faq: viewFaq, spielleiter: viewGM })[r]();
+    ({ karte: viewMap, eintragen: viewWizard, felder: viewFields, ergebnisse: viewResults, ranking: viewRanking, spieler: viewPlayers, missionen: viewMissions, bericht: viewReport, nemesis: viewNemesis, faq: viewFaq, spielleiter: viewGM, anmeldung: viewSignup })[r]();
     window.scrollTo(0, 0);
   }
 
@@ -341,7 +343,7 @@
       ${N.open.length ? `<div class="panel"><h3>Noch in Arbeit</h3><ul>${N.open.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>` : ''}`;
   }
   function viewFaq() {
-    const link = (url, txt, wait) => url ? `<a class="btn" href="${esc(url)}" target="_blank" rel="noopener">${txt}</a>` : `<button class="btn" disabled>${wait}</button>`;
+    const link = (url, txt, wait) => url ? `<a class="btn${url[0] === '#' ? ' primary' : ''}" href="${esc(url)}"${url[0] === '#' ? '' : ' target="_blank" rel="noopener"'}>${txt}</a>` : `<button class="btn" disabled>${wait}</button>`;
     app.innerHTML = `<section class="welcome" aria-labelledby="welcome-h">
       <h1 class="title" id="welcome-h">Willkommen in der Makropole Hamburgg!</h1>
       <p class="welcome-lead">Herzlich willkommen in der Kampagne. Was wird jetzt von dir erwartet?</p>
@@ -355,6 +357,48 @@
     </section>
     <h2 class="title faq-h">FAQ</h2><p class="lead">Alles Wichtige zur Kampagne auf einen Blick.</p>
       ${T.faq.map(([q, a]) => `<details class="faq"><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join('')}`;
+  }
+
+  // ---------- Anmeldung (nur über den Willkommensbereich verlinkt) ----------
+  function viewSignup() {
+    app.innerHTML = `<h1 class="title">Melde dich zum Einsatz</h1>
+      <p class="lead">Trag dich hier ein. Die Spielleitung legt dir dann dein Spielerprofil an und schickt dir deinen Zugangscode per Mail.</p>
+      <form class="panel wizard" id="su" novalidate>
+        <label class="f" for="su-nick">Wunsch-Nickname</label><input id="su-nick" maxlength="40" autocomplete="nickname" required>
+        <p class="muted">So erscheinst du auf der Karte und in den Ergebnissen.</p>
+        <label class="f" for="su-name">Vorname</label><input id="su-name" maxlength="40" autocomplete="given-name" required>
+        <label class="f" for="su-mail">E-Mail</label><input id="su-mail" type="email" maxlength="120" autocomplete="email" required>
+        <label class="f" for="su-kt">Dein Kill Team <span class="muted">(optional)</span></label><input id="su-kt" maxlength="80">
+        <label class="f" for="su-note">Nachricht an die Spielleitung <span class="muted">(optional)</span></label><textarea id="su-note" maxlength="500" rows="3"></textarea>
+        <div class="check"><input type="checkbox" id="su-ok"><label for="su-ok">Ich bin einverstanden, dass meine Angaben für die Kampagne gespeichert werden. Auf der Website erscheint nur mein Nickname.</label></div>
+        <p class="err" id="su-err"></p>
+        <div class="cta-row"><button class="btn primary big" type="submit" id="su-go">&gt; Anmeldung abschicken</button></div>
+      </form>`;
+    $('#su').addEventListener('submit', async ev => {
+      ev.preventDefault();
+      const v = id => $('#' + id).value.trim();
+      const d = { nickname: v('su-nick'), vorname: v('su-name'), email: v('su-mail'), kill_team: v('su-kt') || null, notiz: v('su-note') || null };
+      const err = $('#su-err');
+      if (d.nickname.length < 2) return err.textContent = 'Bitte einen Nickname mit mindestens 2 Zeichen eingeben.';
+      if (!d.vorname) return err.textContent = 'Bitte deinen Vornamen eingeben.';
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(d.email)) return err.textContent = 'Bitte eine gültige E-Mail-Adresse eingeben.';
+      if (!$('#su-ok').checked) return err.textContent = 'Bitte das Häkchen beim Einverständnis setzen.';
+      err.textContent = ''; const btn = $('#su-go'); btn.disabled = true; btn.textContent = 'Wird übermittelt …';
+      const r = await sb.from('signups').insert(d);
+      let mailed = false;
+      if (C.signupMail) {
+        try {
+          const m = await fetch('https://formsubmit.co/ajax/' + encodeURIComponent(C.signupMail), { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+            body: JSON.stringify({ _subject: 'Makropole Hamburgg – neue Anmeldung: ' + d.nickname, _template: 'table', _captcha: 'false', Nickname: d.nickname, Vorname: d.vorname, 'E-Mail': d.email, 'Kill Team': d.kill_team || '–', Nachricht: d.notiz || '–' }) });
+          mailed = m.ok;
+        } catch (e) { mailed = false; }
+      }
+      if (r.error && !mailed) { btn.disabled = false; btn.textContent = '> Anmeldung abschicken'; err.textContent = 'Die Anmeldung konnte nicht übermittelt werden. Bitte versuch es später noch einmal oder melde dich im Discord.'; return; }
+      app.innerHTML = `<h1 class="title">Anmeldung eingegangen</h1><div class="panel"><p class="ok">+++ Übertragung empfangen. Willkommen, ${esc(d.nickname)}. +++</p>
+        <p>Die Spielleitung legt dein Profil an und schickt dir deinen Zugangscode an ${esc(d.email)}. Bis dahin: Tritt der Community bei und schau dir die Karte an.</p>
+        <div class="welcome-links">${C.whatsappUrl ? `<a class="btn" href="${esc(C.whatsappUrl)}" target="_blank" rel="noopener">WhatsApp-Gruppe</a>` : ''}${C.discordUrl ? `<a class="btn" href="${esc(C.discordUrl)}" target="_blank" rel="noopener">Discord-Server</a>` : ''}<a class="btn" href="#/karte">Zur Karte</a></div></div>`;
+      window.scrollTo(0, 0);
+    });
   }
 
   // ---------- Ergebnis-App (Assistent) ----------
@@ -555,6 +599,12 @@
       <div class="panel gm-bar"><h3>Angemeldet: ${esc(S.session.user.email)}</h3><div class="cta-row"><button class="btn small" id="g-out">Abmelden</button></div></div>
       <h2>Karte (Spielleiter-Ansicht)</h2><p class="lead">Alle Inhalte sichtbar. Symbol lila = verdeckt, orange = gesperrt.</p>
       ${mapBlock(false)}
+      <h2>Anmeldungen</h2>
+      ${S.signups === null ? '<div class="panel"><p class="muted">Die Tabelle für Anmeldungen fehlt noch: <b>supabase/update-2026-12-21-anmeldung.sql</b> einmal im Supabase-SQL-Editor ausführen.</p></div>'
+        : `<div class="tablewrap"><table><thead><tr><th>Nickname</th><th>Vorname / E-Mail</th><th>Kill Team / Nachricht</th><th>Eingang</th><th></th></tr></thead><tbody>
+        ${(S.signups || []).map(x => `<tr${x.done ? ' class="muted"' : ''}><td><b>${esc(x.nickname)}</b></td><td>${esc(x.vorname)}<br><a href="mailto:${esc(x.email)}">${esc(x.email)}</a></td><td>${esc(x.kill_team || '–')}${x.notiz ? `<br><span class="muted">${esc(x.notiz)}</span>` : ''}</td><td>${fmtDate(x.created_at)}</td>
+          <td>${x.done ? 'erledigt' : `<button class="btn small" data-sutake="${esc(x.nickname)}" data-suid="${x.id}">Anlegen</button>`} <button class="btn small danger" data-sudel="${x.id}">Löschen</button></td></tr>`).join('') || '<tr><td colspan="5" class="muted">Noch keine Anmeldungen. Link zum Formular: #/anmeldung</td></tr>'}
+      </tbody></table></div>`}
       <h2>Spieler</h2>
       <div class="panel"><div class="row2"><div><label class="f" for="p-nick">Nickname</label><input id="p-nick" maxlength="40"></div><div><label class="f" for="p-code">Zugangscode</label><input id="p-code" maxlength="40" placeholder="mind. 4 Zeichen"></div></div>
         <label class="f" for="p-av">Avatar-Bild (Link, optional)</label><input id="p-av" placeholder="https://…">
@@ -582,6 +632,16 @@
       if (r.error) { $('#p-err').textContent = errText(r.error); return; }
       toast('Spieler gespeichert'); await loadAll(); viewGM();
     });
+    $$('[data-sutake]', app).forEach(b => b.addEventListener('click', async () => {
+      $('#p-nick').value = b.dataset.sutake; $('#p-code').focus();
+      await sb.from('signups').update({ done: true }).eq('id', b.dataset.suid);
+      toast('Nickname übernommen – jetzt Zugangscode vergeben und speichern');
+    }));
+    $$('[data-sudel]', app).forEach(b => b.addEventListener('click', async () => {
+      if (b.dataset.armed !== '1') { b.dataset.armed = '1'; b.textContent = 'Wirklich?'; return; }
+      const r = await sb.from('signups').delete().eq('id', b.dataset.sudel);
+      if (r.error) return toast(errText(r.error)); await loadAdmin(); viewGM();
+    }));
     $$('[data-delp]', app).forEach(b => b.addEventListener('click', async () => {
       if (b.dataset.armed !== '1') { b.dataset.armed = '1'; b.textContent = 'Wirklich? Auch seine Spiele!'; return; }
       const r = await sb.from('players').delete().eq('id', b.dataset.delp);
