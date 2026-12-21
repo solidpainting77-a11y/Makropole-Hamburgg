@@ -84,12 +84,12 @@
   }
   function route() {
     const h = location.hash.replace(/^#\/?/, '').split('/')[0] || 'karte';
-    const r = ROUTES.find(x => x[0] === h) || h === 'anmeldung' ? h : 'karte';
+    const r = ROUTES.find(x => x[0] === h) || h === 'anmeldung' || h === 'so-gehts' ? h : 'karte';
     renderNav(r);
     app.classList.remove('wide');
     if (!S.loaded) return;
     if (S.loadError && r !== 'spielleiter') { app.innerHTML = `<h1 class="title">Verbindung gestört</h1><div class="panel"><p class="err">${esc(S.loadError)}</p><p class="muted">Die Datenbank antwortet nicht. Falls die Kampagne länger pausiert war, muss die Spielleitung das Supabase-Projekt wieder starten.</p></div>`; return; }
-    ({ karte: viewMap, eintragen: viewWizard, felder: viewFields, ergebnisse: viewResults, ranking: viewRanking, spieler: viewPlayers, missionen: viewMissions, bericht: viewReport, nemesis: viewNemesis, faq: viewFaq, spielleiter: viewGM, anmeldung: viewSignup })[r]();
+    ({ karte: viewMap, eintragen: viewWizard, felder: viewFields, ergebnisse: viewResults, ranking: viewRanking, spieler: viewPlayers, missionen: viewMissions, bericht: viewReport, nemesis: viewNemesis, faq: viewFaq, spielleiter: viewGM, anmeldung: viewSignup, 'so-gehts': viewHowTo })[r]();
     window.scrollTo(0, 0);
   }
 
@@ -361,7 +361,20 @@
       <p class="speech">Klicke bitte auf alles, über das du mehr erfahren möchtest.</p>
     </aside></div>
     <h2 class="title faq-h">FAQ</h2><p class="lead">Alles Wichtige zur Kampagne auf einen Blick.</p>
+      <a class="faq faq-link" href="#/so-gehts"><span>&gt; Wie spiele ich überhaupt die Kampagne?</span><span class="faq-go" aria-hidden="true">Öffnen →</span></a>
       ${T.faq.map(([q, a]) => `<details class="faq"><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join('')}`;
+  }
+
+  // ---------- So läuft die Kampagne (aus dem FAQ verlinkt) ----------
+  function viewHowTo() {
+    const H = T.howto;
+    app.innerHTML = `<div class="howto">
+      <div class="howto-head"><img src="${servoSrc()}" alt="Sprechender Servoschädel" width="220" height="230"><p class="speech">${esc(H.speech)}</p></div>
+      <h1 class="title">${esc(H.title)}</h1><p class="howto-lead">${esc(H.lead)}</p>
+      <ol class="howto-steps">${H.steps.map(([h, t]) => `<li><h2>${esc(h)}</h2><p>${esc(t)}</p></li>`).join('')}</ol>
+      <div class="panel"><h3>${esc(H.easyTitle)}</h3><ul>${H.easy.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>
+      <div class="cta-row mt">${C.signupUrl ? `<a class="btn primary big" href="${esc(C.signupUrl)}">&gt; Jetzt anmelden</a>` : ''}<a class="btn big" href="#/karte">Zur Karte</a><a class="btn big" href="#/faq">Zurück zum FAQ</a></div>
+    </div>`;
   }
 
   // ---------- Anmeldung (nur über den Willkommensbereich verlinkt) ----------

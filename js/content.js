@@ -117,6 +117,27 @@ window.MAKRO_CONTENT = {
     rp: 'Ruhm: Primary-Op-Punkte 1:1 plus je +1 für Geländebedingung und Nemesis. Wird für spätere Boni gesammelt.',
     field: 'Setze 1–4 KP pro Feld. Wiederholen, bis alle verbraucht sind. Die Farbe mit den meisten KP hält das Feld.'
   },
+  // Unterseite „Wie spiele ich überhaupt die Kampagne?“ (#/so-gehts)
+  howto: {
+    speech: '+++ Aufmerksamkeit, Rekrut. Das Oberkommando erklärt es nur einmal. +++',
+    title: 'So läuft die Kampagne',
+    lead: 'Makropole Hamburgg ist eine offene Kill-Team-Kampagne: Du spielst ganz normal Kill Team, trägst danach dein Ergebnis ein, und jedes Spiel verschiebt die Front auf der Karte. Keine Buchführung, keine festen Spieltermine, keine Pflichtrunden.',
+    steps: [
+      ['1. Melde dich an', 'Über „Spielerprofil anlegen“ meldest du dich einmal an. Du bekommst einen Nickname und einen Zugangscode. Damit bist du im System gespeichert, und all deine Spiele, Siege und Punkte werden deinem Profil zugeordnet.'],
+      ['2. Spiel Kill Team – wie du willst', 'Spiel, wann, wo und gegen wen du möchtest: ein schnelles Spiel am Vereinsabend, ein Duell zu Hause, ein Spiel auf einem Event. Mit jedem Kill Team, gegen jeden Gegner, auch gegen Leute, die gerade erst einsteigen. Vor dem Spiel entscheidet jeder, für welches Lager er kämpft: Blau, die Diener des Imperators, oder Rot, die Helden der Revolution. Es müssen nur zwei verschiedene Lager gegeneinander antreten. Beim nächsten Spiel darfst du die Seite wechseln.'],
+      ['3. Trag das Ergebnis ein', 'Nach dem Spiel tippt einer von euch auf „Spiel eintragen“ und gibt die Punkte beider Spieler ein: Tac/Tech Op, Kill Op, Primary Op und Crit Op. Den Sieger ermittelt die Seite selbst. Das dauert etwa zwei Minuten am Handy.'],
+      ['4. Setz deine Punkte auf die Karte', 'Aus deinen Siegpunkten werden Kampagnenpunkte: je 5 Siegpunkte 1 Kampagnenpunkt, der Sieger bekommt 1 extra. Jeder Spieler verteilt seine Punkte selbst auf die Felder der Karte, 1 bis 4 pro Feld. Das Lager mit den meisten Punkten auf einem Feld hält es. Hält ein Lager mehrere Felder nebeneinander, wachsen sie auf der Karte zu einem Gebiet zusammen. Du entscheidest also, wo deine Seite angreift oder verteidigt.'],
+      ['5. Sammle Ruhm', 'Deine Primary-Op-Punkte zählen zusätzlich als Ruhm. Wer mit der Geländebedingung des Feldes spielt oder ein Nemesis-Spiel austrägt, bekommt je 1 Ruhm extra. Ruhm wird für dein Profil gesammelt und später für Boni und Belohnungen wichtig.'],
+      ['6. Die Kampagne wächst mit', 'Alle 14 Tage endet eine Runde, und der Lagebericht zeigt, welches Lager vorne liegt und welche Felder gewechselt haben. Im Januar wird ganz normal gespielt. Ab Februar kommen Story-Missionen dazu: Sie schalten sich auf einem Feld frei, sobald dort genug Punkte gesetzt wurden. Über die Zeit öffnen sich außerdem gesperrte Felder, und die Karte wird größer.']
+    ],
+    easyTitle: 'Was du nicht tun musst',
+    easy: [
+      'Keine Listen führen und nichts ausrechnen – das erledigt die Website.',
+      'Keine festen Termine oder Pflichtspiele – du spielst, wann du Zeit hast.',
+      'Kein festes Team und keine feste Seite – du kannst bei jedem Spiel wechseln.',
+      'Jederzeit einsteigen – auch mitten in der Kampagne zählt jedes Spiel.'
+    ]
+  },
   faq: [
     ['Wie trage ich ein Spiel ein?', 'Tippe auf „Spiel eintragen“. Du brauchst deinen Nickname und deinen Zugangscode von der Spielleitung. Einer der beiden Spieler trägt das Spiel für beide ein.'],
     ['Was sind Kampagnenpunkte (KP)?', 'Je 5 Siegpunkte gibt es 1 KP, der Sieger bekommt +1. KP setzt du auf Kartenfelder – 1 bis 4 pro Feld. Die Farbe mit den meisten KP auf einem Feld hält es.'],
