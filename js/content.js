@@ -104,7 +104,7 @@ window.MAKRO_CONTENT = {
     intro: 'Neben normalen Spielen zählen auch narrative Missionen für die Kampagne.',
     blocks: [
       ['Was zählt dazu?', ['Eine Mission mit festen Vorgaben – Aufstellung, Ziele, Sonderregeln.', 'Aus dem White Dwarf, aus einem früheren Kill-Team-Buch oder eine NPC-Mission.', 'Später auch die Secret Missions der Kampagne.']],
-      ['Was gibt es dafür?', ['Pauschal 1 Ruhm und 1 Siegpunkt für jeden Spieler.', 'Gilt, wenn die Mission keine eigenen Siegpunkte vergibt.']],
+      ['Was gibt es dafür?', ['Pauschal 1 Ruhm und 1 Kampagnenpunkt für jeden Spieler.', 'Gilt, wenn die Mission keine eigenen Siegpunkte vergibt.']],
       ['Mission mit Siegpunkten?', ['Dann gilt das normale System: Siegpunkte eintragen, daraus werden Kampagnenpunkte und Ruhm.', 'Der Pauschalbonus entfällt.']]
     ]
   },
