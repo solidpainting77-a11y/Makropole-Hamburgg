@@ -248,3 +248,7 @@ h2.faq-h { font-size: clamp(30px, 6vw, 44px); }
 .su-pic img { width: 72px; height: 72px; object-fit: cover; border: 2px solid var(--green); border-radius: 3px; flex: none; }
 .su-pic input { min-height: 0; }
 img.su-av { width: 36px; height: 36px; object-fit: cover; border: 1px solid var(--line2); vertical-align: middle; margin-right: 8px; }
+/* Servoschädel, der auf den Infoseiten den Vortrag hält */
+img.lecturer { float: right; width: clamp(96px, 22vw, 150px); height: auto; margin: 0 0 8px 16px; filter: drop-shadow(0 0 10px rgba(77,255,106,.35)); shape-outside: margin-box; }
+img.lecturer.big { width: clamp(110px, 26vw, 190px); margin-top: -6px; }
+.welcome::after { content: ""; display: block; clear: both; }

@@ -206,7 +206,7 @@
   // ---------- Feldeffekte ----------
   function viewFields() {
     const rows = M.KEYS.map(k => S.fields[k]).filter(Boolean).sort((a, b) => a.label.localeCompare(b.label, 'de', { numeric: true }));
-    app.innerHTML = `<h1 class="title">Feldeffekte</h1><p class="lead">Alle Felder der Karte, von oben nach unten. Verdeckte Felder öffnet die Spielleitung im Laufe der Kampagne.</p>
+    app.innerHTML = `<img class="lecturer" src="img/servoschaedel.svg" alt="" width="132" height="150"><h1 class="title">Feldeffekte</h1><p class="lead">Alle Felder der Karte, von oben nach unten. Verdeckte Felder öffnet die Spielleitung im Laufe der Kampagne.</p>
       <div class="tablewrap"><table><thead><tr><th>Feld</th><th>Name</th><th>Bedingung</th><th>Regel</th><th>Gelände</th><th>Hält</th></tr></thead><tbody>
       ${rows.map(f => { const o = owner(f.id); const open = f.visibility === 'offen';
         return `<tr class="${open ? '' : 'locked'}"><td><b>${f.label}</b></td><td>${open ? esc(f.name) + `<br><span class="muted">${esc(f.loc)}</span>` : '???'}</td>
@@ -269,7 +269,7 @@
 
   // ---------- Missionen / FAQ ----------
   function viewMissions() {
-    app.innerHTML = `<h1 class="title">Missionen</h1><p class="lead">Jedes Feld hat vier Secret Missions. Sie werden freigeschaltet, sobald auf dem Feld genug Punkte liegen (${(T.missionTiers || []).join(' / ')}). Jede Mission gibt es dann als 1–2-seitiges A4-PDF mit Story, Karte und Missionsregeln.</p>
+    app.innerHTML = `<img class="lecturer" src="img/servoschaedel.svg" alt="" width="132" height="150"><h1 class="title">Missionen</h1><p class="lead">Jedes Feld hat vier Secret Missions. Sie werden freigeschaltet, sobald auf dem Feld genug Punkte liegen (${(T.missionTiers || []).join(' / ')}). Jede Mission gibt es dann als 1–2-seitiges A4-PDF mit Story, Karte und Missionsregeln.</p>
       <div class="panel"><h3>Funkstille</h3><p>Das Oberkommando hat noch keine Mission freigegeben. Haltet die Vox-Kanäle offen.</p>
       ${C.discordUrl ? `<a class="btn" href="${esc(C.discordUrl)}" target="_blank" rel="noopener">Zum Discord</a>` : `<button class="btn" disabled>Discord-Link folgt</button>`}</div>`;
   }
@@ -338,13 +338,14 @@
   }
   function viewNemesis() {
     const N = T.nemesis;
-    app.innerHTML = `<h1 class="title">Nemesis</h1><p class="lead">${esc(N.intro)}</p>
+    app.innerHTML = `<img class="lecturer" src="img/servoschaedel.svg" alt="" width="132" height="150"><h1 class="title">Nemesis</h1><p class="lead">${esc(N.intro)}</p>
       <div class="panel"><h3>Die Stufen</h3><dl class="nem">${N.stages.map(([s, t]) => `<dt>${esc(s)}</dt><dd>${esc(t)}</dd>`).join('')}</dl></div>
       ${N.open.length ? `<div class="panel"><h3>Noch in Arbeit</h3><ul>${N.open.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>` : ''}`;
   }
   function viewFaq() {
     const link = (url, txt, wait) => url ? `<a class="btn${url[0] === '#' ? ' primary' : ''}" href="${esc(url)}"${url[0] === '#' ? '' : ' target="_blank" rel="noopener"'}>${txt}</a>` : `<button class="btn" disabled>${wait}</button>`;
     app.innerHTML = `<section class="welcome" aria-labelledby="welcome-h">
+      <img class="lecturer big" src="img/servoschaedel.svg" alt="" width="132" height="150">
       <h1 class="title" id="welcome-h">Willkommen in der Makropole Hamburgg!</h1>
       <p class="welcome-lead">Herzlich willkommen in der Kampagne. Was wird jetzt von dir erwartet?</p>
       <ol class="welcome-steps">
