@@ -83,13 +83,14 @@
     $('#bottomnav').innerHTML = BOTTOM.map(([k, l]) => `<a href="#/${k}"${k === cur ? ' aria-current="page"' : ''}>${l}</a>`).join('');
   }
   function route() {
-    const h = location.hash.replace(/^#\/?/, '').split('/')[0] || 'karte';
-    const r = ROUTES.find(x => x[0] === h) || h === 'anmeldung' || h === 'so-gehts' ? h : 'karte';
-    renderNav(r);
+    const parts = location.hash.replace(/^#\/?/, '').split('/');
+    const h = parts[0] === 'so-gehts' ? 'info' : parts[0] || 'karte';
+    const r = ROUTES.find(x => x[0] === h) || h === 'anmeldung' || h === 'info' ? h : 'karte';
+    renderNav(r === 'info' ? 'faq' : r);
     app.classList.remove('wide');
     if (!S.loaded) return;
     if (S.loadError && r !== 'spielleiter') { app.innerHTML = `<h1 class="title">Verbindung gestört</h1><div class="panel"><p class="err">${esc(S.loadError)}</p><p class="muted">Die Datenbank antwortet nicht. Falls die Kampagne länger pausiert war, muss die Spielleitung das Supabase-Projekt wieder starten.</p></div>`; return; }
-    ({ karte: viewMap, eintragen: viewWizard, felder: viewFields, ergebnisse: viewResults, ranking: viewRanking, spieler: viewPlayers, missionen: viewMissions, bericht: viewReport, nemesis: viewNemesis, faq: viewFaq, spielleiter: viewGM, anmeldung: viewSignup, 'so-gehts': viewHowTo })[r]();
+    ({ karte: viewMap, eintragen: viewWizard, felder: viewFields, ergebnisse: viewResults, ranking: viewRanking, spieler: viewPlayers, missionen: viewMissions, bericht: viewReport, nemesis: viewNemesis, faq: viewFaq, spielleiter: viewGM, anmeldung: viewSignup, info: () => viewInfo(parts[0] === 'so-gehts' ? 'einstieg' : parts[1]) })[r]();
     window.scrollTo(0, 0);
   }
 
@@ -360,20 +361,27 @@
       <img src="${servoSrc()}" alt="Sprechender Servoschädel" width="200" height="210">
       <p class="speech">Klicke bitte auf alles, über das du mehr erfahren möchtest.</p>
     </aside></div>
-    <h2 class="title faq-h">FAQ</h2><p class="lead">Alles Wichtige zur Kampagne auf einen Blick.</p>
-      <a class="faq faq-link" href="#/so-gehts"><span>&gt; Wie spiele ich überhaupt die Kampagne?</span><span class="faq-go" aria-hidden="true">Öffnen →</span></a>
-      ${T.faq.map(([q, a]) => `<details class="faq"><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join('')}`;
+    <h2 class="title faq-h">FAQ</h2><p class="lead">Alles Wichtige zur Kampagne in fünf Schritten – von der Anmeldung bis zu den Secret Missions.</p>
+      <div class="info-cards">${T.info.map((x, i) => `<a class="info-card" href="#/info/${x.slug}"><span class="ic-n">${i + 1}</span><span class="ic-t"><b>${esc(x.title)}</b><span>${esc(x.question)}</span><small>${esc(x.teaser)}</small></span><span class="faq-go" aria-hidden="true">→</span></a>`).join('')}</div>`;
   }
 
   // ---------- So läuft die Kampagne (aus dem FAQ verlinkt) ----------
-  function viewHowTo() {
-    const H = T.howto;
+  function viewInfo(slug) {
+    const list = T.info, i = Math.max(0, list.findIndex(x => x.slug === slug)), P = list[i], H = T.howto;
+    const prev = list[i - 1], next = list[i + 1];
     app.innerHTML = `<div class="howto">
-      <div class="howto-head"><img src="${servoSrc()}" alt="Sprechender Servoschädel" width="220" height="230"><p class="speech">${esc(H.speech)}</p></div>
-      <h1 class="title">${esc(H.title)}</h1><p class="howto-lead">${esc(H.lead)}</p>
+      <div class="howto-head"><img src="${servoSrc()}" alt="Sprechender Servoschädel" width="220" height="230"><p class="speech">${esc(P.speech)}</p></div>
+      <p class="info-kicker">Teil ${i + 1} von ${list.length} · ${esc(P.title)}</p>
+      <h1 class="title">${esc(P.howto ? H.title : P.question)}</h1>
+      ${P.howto ? `<p class="howto-lead">${esc(H.lead)}</p>
       <ol class="howto-steps">${H.steps.map(([h, t]) => `<li><h2>${esc(h)}</h2><p>${esc(t)}</p></li>`).join('')}</ol>
       <div class="panel"><h3>${esc(H.easyTitle)}</h3><ul>${H.easy.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>
-      <div class="cta-row mt">${C.signupUrl ? `<a class="btn primary big" href="${esc(C.signupUrl)}">&gt; Jetzt anmelden</a>` : ''}<a class="btn big" href="#/karte">Zur Karte</a><a class="btn big" href="#/faq">Zurück zum FAQ</a></div>
+      <h2 class="info-sub">Häufige Fragen zum Einstieg</h2>` : `<p class="howto-lead">${esc(P.teaser)}</p>`}
+      <div class="info-qa">${P.qa.map(([q, a, l]) => `<section class="panel"><h2>${esc(q)}</h2><p>${esc(a)}</p>${l ? `<p><a class="btn small" href="${esc(l[1])}">${esc(l[0])} →</a></p>` : ''}</section>`).join('')}</div>
+      <div class="cta-row mt info-nav">
+        ${prev ? `<a class="btn" href="#/info/${prev.slug}">← ${esc(prev.title)}</a>` : `<a class="btn" href="#/faq">← FAQ</a>`}
+        ${next ? `<a class="btn primary" href="#/info/${next.slug}">Weiter: ${esc(next.title)} →</a>` : (C.signupUrl ? `<a class="btn primary" href="${esc(C.signupUrl)}">&gt; Jetzt anmelden</a>` : '')}
+      </div>
     </div>`;
   }
 

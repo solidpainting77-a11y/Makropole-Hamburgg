@@ -138,15 +138,52 @@ window.MAKRO_CONTENT = {
       'Jederzeit einsteigen – auch mitten in der Kampagne zählt jedes Spiel.'
     ]
   },
-  faq: [
-    ['Wie trage ich ein Spiel ein?', 'Tippe auf „Spiel eintragen“. Du brauchst deinen Nickname und deinen Zugangscode von der Spielleitung. Einer der beiden Spieler trägt das Spiel für beide ein.'],
-    ['Was sind Kampagnenpunkte (KP)?', 'Je 5 Siegpunkte gibt es 1 KP, der Sieger bekommt +1. KP setzt du auf Kartenfelder – 1 bis 4 pro Feld. Die Farbe mit den meisten KP auf einem Feld hält es.'],
-    ['Was ist Ruhm?', 'Deine Primary-Op-Punkte zählen 1:1 als Ruhm. Dazu je +1 für beide Spieler, wenn ihr mit der Geländebedingung des Feldes oder ein Nemesis-Spiel gespielt habt. Ruhm wird für spätere Boni gesammelt.'],
-    ['Wie funktioniert das Nemesis-System?', 'Ein Nemesis-Spiel bringt beiden Spielern +1 Ruhm. Alles Weitere steht auf der Seite „Nemesis“.'],
-    ['Welche Lager gibt es?', 'Blau = Diener des Imperators, Rot = Helden der Revolution. In jedem Spiel treten zwei verschiedene Lager an.'],
-    ['Warum wird mein Spiel abgelehnt?', 'Dieselben zwei Spieler mit denselben Lagern dürfen nur einmal in 48 Stunden melden. Eine Revanche mit getauschten Lagern ist erlaubt.'],
-    ['Was bedeuten die Felder mit Schloss?', 'Diese Felder sind noch verdeckt oder gesperrt. Die Spielleitung öffnet sie im Laufe der Kampagne.'],
-    ['Wie lese ich die Karte?', 'Jedes Hexfeld trägt eine Feldnummer aus Buchstabe und Zahl, z. B. D4 für das Herz der Stadt. Der Rand eines Feldes zeigt, wer es hält: Blau, Rot oder grün für neutral.'],
-    ['Wie funktionieren die Szenarien?', 'Jedes Feld hat eine Bedingung (Spalte „Feldeffekte“). Spielt ihr auf einem Feld, gelten dessen Regeln. Narrative Szenarien werden unter „Missionen“ veröffentlicht.']
+  // FAQ: fünf Themenbereiche, jeder mit eigener Unterseite (#/info/<slug>).
+  // Einträge: [Frage, Antwort, optional [Linktext, Ziel]]
+  info: [
+    { slug: 'einstieg', title: 'Einstieg', question: 'Was ist das – und kann ich mitmachen?',
+      teaser: 'Wie die Kampagne funktioniert, wer mitmachen kann und wie du dich anmeldest.',
+      speech: '+++ Aufmerksamkeit, Rekrut. Das Oberkommando erklärt es nur einmal. +++', howto: true,
+      qa: [
+        ['Wer kann mitmachen, und was brauche ich dafür?', 'Jeder, der Kill Team spielt oder es lernen möchte. Du brauchst ein Kill Team, die Regeln und jemanden zum Spielen – mehr nicht. Zum Eintragen reicht dein Handy. Eine App musst du nicht installieren: Über „Zum Home-Bildschirm hinzufügen“ legst du die Seite wie eine App ab.'],
+        ['Wie melde ich mich an, und wann bekomme ich meinen Zugangscode?', 'Tippe im Willkommensbereich auf „Spielerprofil anlegen“ und trag Wunsch-Nickname, Vorname und E-Mail ein, dazu deine Start-Fraktion und auf Wunsch ein Profilbild. Die Spielleitung legt dein Profil an und schickt dir deinen Zugangscode per Mail. Nickname und Code brauchst du bei jedem Spiel, das du einträgst.', ['Zur Anmeldung', '#/anmeldung']],
+        ['Kann ich auch später noch einsteigen?', 'Ja, jederzeit. Es gibt keine Anmeldefrist und keine verpassten Runden. Jedes Spiel zählt ab dem Moment, in dem du es einträgst.']
+      ] },
+    { slug: 'spielen', title: 'Spielen', question: 'Wie läuft ein Spiel ab?',
+      teaser: 'Lager, Kill Teams, Regeln, Gegner finden und Geländebedingungen.',
+      speech: '+++ Wähle dein Banner. Wähle dein Team. Dann wird gewürfelt. +++',
+      qa: [
+        ['Welche Lager gibt es, und muss ich mich festlegen?', 'Es gibt zwei Lager: Blau, die Diener des Imperators, und Rot, die Helden der Revolution. Vor jedem Spiel wählst du neu, für wen du kämpfst. Es müssen nur zwei verschiedene Lager gegeneinander antreten. Die Start-Fraktion aus deiner Anmeldung ist nur deine erste Wahl.'],
+        ['Welches Kill Team und welche Regeln darf ich nutzen?', 'Jedes Kill Team ist erlaubt, und du darfst es von Spiel zu Spiel wechseln. Gespielt wird nach den aktuellen Kill-Team-Regeln. Ob ihr ein freies Spiel macht, ein abgesprochenes Szenario oder mit Geländebedingung spielt, entscheidet ihr selbst. Hausregeln der Kampagne stehen hier, sobald es welche gibt.'],
+        ['Wo und mit wem finde ich Gegner?', 'Am einfachsten beim Killteam-Freitag im Vereinsheim von Tabletop Nord. Außerdem verabreden sich die Spieler in der WhatsApp-Gruppe und auf dem Discord-Server. Du kannst genauso gut mit Freunden zu Hause spielen – jedes Spiel zählt.'],
+        ['Was ist die Geländebedingung eines Feldes?', 'Jedes Feld der Karte hat eine eigene Bedingung, zum Beispiel Dunkelheit, ein Minenfeld oder ein Strahlungsfeld. Du findest sie, wenn du ein Feld auf der Karte antippst, und gesammelt unter „Feldeffekte“. Spielt ihr mit einer Geländebedingung, bekommt jeder von euch 1 Ruhm extra. Pflicht ist das nicht.', ['Zu den Feldeffekten', '#/felder']]
+      ] },
+    { slug: 'eintragen', title: 'Eintragen', question: 'Was passiert nach dem Spiel?',
+      teaser: 'Ergebnis melden, warum ein Spiel abgelehnt wird und was bei Tippfehlern hilft.',
+      speech: '+++ Kein Bericht, kein Sieg. Das Oberkommando zählt nur, was gemeldet wird. +++',
+      qa: [
+        ['Wie trage ich ein Spiel ein?', 'Tippe auf „Spiel eintragen“ und gib Nickname und Zugangscode ein. Dann wählst du deinen Gegner, die Spielart und eure Lager, danach Kill Teams, Map und Crit Op. Anschließend kommen die Punkte beider Spieler: Tac/Tech Op, Kill Op, Primary Op und Crit Op. Die Seite ermittelt den Sieger und zeigt euch die Kampagnenpunkte. Zum Schluss setzt jeder Spieler seine Punkte auf die Karte. Einer von euch trägt für beide ein.', ['Spiel eintragen', '#/eintragen']],
+        ['Warum wird mein Spiel abgelehnt?', 'Dieselben zwei Spieler mit denselben Lagern dürfen nur einmal in 48 Stunden melden. Das verhindert doppelte Einträge. Eine Revanche mit getauschten Lagern ist jederzeit erlaubt.'],
+        ['Ich habe mich vertippt – was jetzt?', 'Melde dich bei der Spielleitung, am schnellsten über Discord oder WhatsApp. Sie kann falsche Einträge korrigieren oder löschen, ohne dass die Karte durcheinanderkommt. Bitte trag das Spiel nicht einfach ein zweites Mal ein.'],
+        ['Kann ich einen Spielbericht oder Fotos hinzufügen?', 'Das kommt bald direkt ins Formular. Bis dahin freuen wir uns über Fotos und Berichte auf dem Discord-Server.']
+      ] },
+    { slug: 'punkte', title: 'Punkte & Karte', question: 'Wie beeinflusse ich die Kampagne?',
+      teaser: 'Kampagnenpunkte, wer ein Feld hält, wie man die Karte liest und was Ruhm ist.',
+      speech: '+++ Jeder Punkt ein Schritt nach vorn. Setze sie klug. +++',
+      qa: [
+        ['Was sind Kampagnenpunkte, und wo setze ich sie ein?', 'Aus deinen Siegpunkten werden Kampagnenpunkte: Je 5 Siegpunkte gibt es 1 Kampagnenpunkt, der Sieger bekommt 1 extra. Du verteilst sie selbst auf die Felder der Karte, 1 bis 4 pro Feld, bis alle verbraucht sind. Das Lager mit den meisten Punkten auf einem Feld hält es. Du entscheidest also, wo deine Seite angreift und wo sie verteidigt.'],
+        ['Was passiert bei Gleichstand auf einem Feld?', 'Haben beide Lager gleich viele Punkte auf einem Feld, ist es umkämpft und gehört niemandem – bis ein Lager wieder vorne liegt.'],
+        ['Wie lese ich die Karte?', 'Jedes Hexfeld hat eine Nummer aus Buchstabe und Zahl, zum Beispiel D4 für das Herz der Stadt. Der Rand zeigt, wer das Feld hält: Blau, Rot oder Grün für neutral. Hält ein Lager mehrere Felder nebeneinander, färbt sich die Umgebung zu einem zusammenhängenden Gebiet. Tippe ein Feld an, um seinen Namen, seine Geländebedingung und seine Missionen zu sehen.', ['Zur Karte', '#/karte']],
+        ['Was ist Ruhm, und wofür sammle ich ihn?', 'Deine Primary-Op-Punkte zählen 1:1 als Ruhm. Dazu gibt es für beide Spieler je 1 Ruhm extra, wenn ihr mit Geländebedingung oder ein Nemesis-Spiel gespielt habt. Ruhm sammelt sich in deinem Profil und wird später für Boni und Belohnungen wichtig.']
+      ] },
+    { slug: 'ausblick', title: 'Was noch kommt', question: 'Was passiert im Lauf der Kampagne?',
+      teaser: 'Gesperrte Felder, Secret Missions, das Nemesis-System und wo es Neuigkeiten gibt.',
+      speech: '+++ Die Makropole schläft nie. Bleib wachsam. +++',
+      qa: [
+        ['Was bedeuten die Felder mit Schloss?', 'Diese Felder sind noch gesperrt. Sie öffnen sich im Lauf der Kampagne in zwei Wellen, und mit ihnen wächst die Karte. Was hinter einem Schloss liegt, erfahrt ihr erst, wenn es aufgeht.'],
+        ['Was sind Secret Missions, und ab wann gibt es sie?', 'Jedes Feld hat vier Secret Missions. Sie schalten sich frei, sobald auf dem Feld genug Kampagnenpunkte gesetzt wurden. Es sind besondere Story-Missionen mit eigener Karte und eigenen Zielen, die ihr gezielt verabredet. Ab Februar geht es los.', ['Zu den Missionen', '#/missionen']],
+        ['Wie funktioniert das Nemesis-System?', 'Hat dich ein Gegner mehrfach besiegt, kann er zu deiner Nemesis werden – und du bekommst Vorteile gegen ihn. Ein Nemesis-Spiel bringt außerdem beiden Spielern 1 Ruhm extra. Die Stufen stehen auf der Seite „Nemesis“.', ['Zur Nemesis-Seite', '#/nemesis']],
+        ['Wie oft gibt es Neuigkeiten?', 'Alle 14 Tage endet eine Runde, und der Lagebericht zeigt, wer vorne liegt und welche Felder gewechselt haben. Neuigkeiten, neue Story-Kapitel und Termine kommen in die WhatsApp-Gruppe und auf den Discord-Server.', ['Zum Lagebericht', '#/bericht']]
+      ] }
   ]
 };
