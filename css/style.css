@@ -47,7 +47,7 @@ a { color: var(--green); }
 .top { position: sticky; top: 0; z-index: 20; background: rgba(5,8,5,.94); border-bottom: 2px solid var(--line);
   display: flex; align-items: center; gap: 16px; padding: 8px 16px; backdrop-filter: blur(4px); }
 .brand { display: flex; align-items: center; gap: 10px; text-decoration: none; color: var(--green); }
-.brand img { image-rendering: pixelated; flex: none; }
+.brand img { flex: none; filter: drop-shadow(0 0 4px rgba(77,255,106,.55)); }
 .brand-text { display: flex; flex-direction: column; line-height: 1; }
 .brand-kt { font-family: var(--pix); font-size: 16px; color: var(--dim); letter-spacing: .06em; text-transform: uppercase; }
 .brand-name { font-family: var(--pix); font-size: 26px; color: var(--green); text-shadow: 0 0 8px rgba(77,255,106,.45); }
