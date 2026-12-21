@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-14 -6 292 306" role="img" aria-label="Servoschädel, der einen Vortrag hält">
+<style>
+  .g1{fill:#c6ffd0}.g2{fill:#57ec74}.g3{fill:#27a843}.g4{fill:#15692c}.g5{fill:#0a3a18}.dk{fill:#021407}
+  .ln{stroke:#27a843;stroke-width:5;stroke-linecap:round;fill:none}
+  #bob{animation:bob 2.4s ease-in-out infinite}
+  @keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-9px)}}
+  .fl{transform-box:fill-box;transform-origin:50% 100%;animation:fl .8s ease-in-out infinite}
+  .fl.b{animation-duration:1.2s;animation-delay:-.3s}.fl.c{animation-duration:.6s;animation-delay:-.2s}
+  @keyframes fl{0%,100%{transform:scale(1,1)}30%{transform:scale(.88,1.12)}60%{transform:scale(1.08,.9)}}
+  .lens{animation:blink 4.8s steps(1) infinite}
+  .lens.s{animation-name:blink2}
+  @keyframes blink{0%,12%{opacity:1}13%{opacity:.15}15%{opacity:1}17%{opacity:.15}19%,57%{opacity:1}58%{opacity:.1}62%,84%{opacity:1}85%{opacity:.2}87%,100%{opacity:1}}
+  @keyframes blink2{0%,30%{opacity:1}31%{opacity:.2}35%,57%{opacity:1}58%{opacity:.1}62%,90%{opacity:1}91%{opacity:.2}93%,100%{opacity:1}}
+  #jaw{animation:talk 1.6s linear infinite}
+  @keyframes talk{0%{transform:translateY(0)}10%{transform:translateY(6px)}20%{transform:translateY(1px)}30%{transform:translateY(5px)}38%{transform:translateY(0)}55%{transform:translateY(0)}62%{transform:translateY(7px)}72%{transform:translateY(2px)}80%{transform:translateY(4px)}90%,100%{transform:translateY(0)}}
+  .glow{filter:drop-shadow(0 0 4px #57ec74)}
+@keyframes uL2{0%{transform:rotate(30deg)}50%{transform:rotate(-40deg)}100%{transform:rotate(30deg)}}@keyframes fL2{0%{transform:rotate(-30deg)}50%{transform:rotate(20deg)}100%{transform:rotate(-30deg)}}#uL2{transform-origin:62px 178px;animation:uL2 2.4s ease-in-out infinite}#fL2{transform-origin:96px 178px;animation:fL2 1.2s ease-in-out infinite}@keyframes uR2{0%{transform:rotate(-40deg)}50%{transform:rotate(30deg)}100%{transform:rotate(-40deg)}}@keyframes fR2{0%{transform:rotate(20deg)}50%{transform:rotate(-30deg)}100%{transform:rotate(20deg)}}#uR2{transform-origin:178px 178px;animation:uR2 2.4s ease-in-out infinite}#fR2{transform-origin:212px 178px;animation:fR2 1.2s ease-in-out infinite}@media (prefers-reduced-motion:reduce){#bob,.fl,.lens,#jaw,.arm,.fore{animation:none}}</style>
+<defs>
+  <linearGradient id="skull" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#b8ffc6"/><stop offset=".5" stop-color="#4dff6a"/><stop offset="1" stop-color="#1c8f35"/></linearGradient>
+  <radialGradient id="lensG"><stop offset="0" stop-color="#ffffff"/><stop offset=".35" stop-color="#c6ffd0"/><stop offset="1" stop-color="#2fe07a"/></radialGradient>
+</defs>
+<g id="bob"><rect class="g4" x="106.0" y="57.0" width="14.0" height="35.0"/><path class="g2" d="M106.0 57.0h14.0v4c-3 0-2 7 -7.0 6s-2-6-7.0-5z"/><rect class="g3" x="122.0" y="45.0" width="14.0" height="47.0"/><g class="glow"><path class="fl c g1" d="M113.0 56.0c-5.6-7.6 0-14.2 0-19.0 4.2 6.6 7.7 11.4 0 19.0z"/><path class="fl b g1" d="M129.0 44.0c-5.6-7.6 0-14.2 0-19.0 4.2 6.6 7.7 11.4 0 19.0z"/></g><rect class="g5" x="78" y="90" width="86" height="9" rx="2"/><g transform="translate(124 0) scale(-1 1)"><g id="uL2" class="arm"><circle class="g3" cx="62" cy="178" r="9"/><circle class="dk" cx="62" cy="178" r="3"/><path class="ln" d="M62 178h34"/>
+<g id="fL2" class="fore"><circle class="g4" cx="96" cy="178" r="6"/><path class="ln" d="M96 178h30"/><g transform="translate(62 178)"><path class="g2" d="M62 -8l12-6 2 5-9 5 9 5-2 5-12-6z"/></g></g></g></g><!-- Schädel -->
+  <path fill="url(#skull)" d="M70 128c0-26 22-30 50-30s50 4 50 30v34l-12 20v10H82v-10l-12-20z"/>
+  <path class="g3" d="M70 150c6 4 10 12 10 22l-10-10zM170 150c-6 4-10 12-10 22l10-10z"/>
+  <path class="g4" d="M104 104l-4 14 6 8-5 10" fill="none" stroke="#15692c" stroke-width="2.5"/>
+  <!-- Aquila-freie Stirnplakette -->
+  <path class="g4" d="M110 112h20l-4 8h-12z"/>
+  <!-- linke Augenhöhle -->
+  <path class="dk" d="M80 130h30l6 10-8 16H86l-8-10z"/>
+  <!-- rechtes Auge: Auspex-Zylinder mit Linsen -->
+  <rect class="g5" x="124" y="124" width="54" height="40" rx="6"/>
+  <rect class="g4" x="128" y="127" width="46" height="34" rx="4"/>
+  <circle class="dk" cx="161" cy="137" r="10"/><circle class="dk" cx="146" cy="153" r="7"/><circle class="dk" cx="166" cy="155" r="7"/>
+  <g class="glow">
+    <circle class="lens" fill="url(#lensG)" cx="161" cy="137" r="7.5"/>
+    <circle class="lens s" fill="url(#lensG)" cx="146" cy="153" r="5"/>
+    <circle class="lens" fill="url(#lensG)" cx="166" cy="155" r="5"/>
+  </g>
+  <!-- Nase -->
+  <path class="dk" d="M118 158l-7 14h18z"/>
+  <!-- obere Zähne -->
+  <rect class="dk" x="84" y="180" width="72" height="14"/>
+  <g class="g1"><rect x="86" y="180" width="8" height="12"/><rect x="96" y="180" width="8" height="12"/><rect x="106" y="180" width="8" height="12"/><rect x="116" y="180" width="8" height="12"/><rect x="126" y="180" width="8" height="12"/><rect x="136" y="180" width="8" height="12"/><rect x="146" y="180" width="8" height="12"/></g>
+  <!-- Unterkiefer (spricht) -->
+  <g id="jaw">
+    <g class="g2"><rect x="88" y="196" width="8" height="10"/><rect x="98" y="196" width="8" height="10"/><rect x="108" y="196" width="8" height="10"/><rect x="118" y="196" width="8" height="10"/><rect x="128" y="196" width="8" height="10"/><rect x="138" y="196" width="8" height="10"/><rect x="148" y="196" width="6" height="10"/></g>
+    <path class="g3" d="M84 206h72l-6 18-14 8h-32l-14-8z"/>
+    <path class="g4" d="M112 222h16l-2 6h-12z"/>
+  </g>
+  <g><g id="uR2" class="arm"><circle class="g3" cx="178" cy="178" r="9"/><circle class="dk" cx="178" cy="178" r="3"/><path class="ln" d="M178 178h34"/>
+<g id="fR2" class="fore"><circle class="g4" cx="212" cy="178" r="6"/><path class="ln" d="M212 178h30"/><g transform="translate(178 178)"><path class="g2" d="M62 -8l12-6 2 5-9 5 9 5-2 5-12-6z"/></g></g></g></g><!-- Schwebedüse -->
+  <rect class="g5" x="108" y="232" width="24" height="8" rx="2"/>
+  <ellipse class="g1 glow fl c" cx="120" cy="246" rx="8" ry="5" opacity=".8"/>
+</g>
+</svg>
