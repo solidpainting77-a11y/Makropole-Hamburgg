@@ -74,10 +74,10 @@
 
   // ---------- Navigation ----------
   const ROUTES = [
-    ['karte', 'Karte'], ['eintragen', 'Spiel eintragen'], ['felder', 'Feldeffekte'], ['ergebnisse', 'Ergebnisse'],
+    ['karte', 'Karte'], ['eintragen', 'Spiel eintragen'], ['story', 'Story'], ['felder', 'Feldeffekte'], ['ergebnisse', 'Ergebnisse'],
     ['ranking', 'Ranking'], ['spieler', 'Spieler'], ['missionen', 'Missionen'], ['bericht', 'Lagebericht'], ['nemesis', 'Nemesis'], ['faq', 'FAQ'], ['spielleiter', 'Spielleitung']
   ];
-  const BOTTOM = [['karte', 'Karte'], ['eintragen', '+ Spiel'], ['ergebnisse', 'Ergebnisse'], ['ranking', 'Ranking'], ['felder', 'Felder'], ['spieler', 'Spieler'], ['missionen', 'Missionen'], ['bericht', 'Bericht'], ['nemesis', 'Nemesis'], ['faq', 'FAQ'], ['spielleiter', 'SL']];
+  const BOTTOM = [['karte', 'Karte'], ['eintragen', '+ Spiel'], ['story', 'Story'], ['ergebnisse', 'Ergebnisse'], ['ranking', 'Ranking'], ['felder', 'Felder'], ['spieler', 'Spieler'], ['missionen', 'Missionen'], ['bericht', 'Bericht'], ['nemesis', 'Nemesis'], ['faq', 'FAQ'], ['spielleiter', 'SL']];
   function renderNav(cur) {
     $('#sidenav').innerHTML = BOTTOM.map(([k, l]) => `<a href="#/${k}"${k === cur ? ' aria-current="page"' : ''}>${l}</a>`).join('');
     $('#bottomnav').innerHTML = BOTTOM.map(([k, l]) => `<a href="#/${k}"${k === cur ? ' aria-current="page"' : ''}>${l}</a>`).join('');
@@ -90,7 +90,7 @@
     app.classList.remove('wide');
     if (!S.loaded) return;
     if (S.loadError && r !== 'spielleiter') { app.innerHTML = `<h1 class="title">Verbindung gestört</h1><div class="panel"><p class="err">${esc(S.loadError)}</p><p class="muted">Die Datenbank antwortet nicht. Falls die Kampagne länger pausiert war, muss die Spielleitung das Supabase-Projekt wieder starten.</p></div>`; return; }
-    ({ karte: viewMap, eintragen: viewWizard, felder: viewFields, ergebnisse: viewResults, ranking: viewRanking, spieler: viewPlayers, missionen: viewMissions, bericht: viewReport, nemesis: viewNemesis, faq: viewFaq, spielleiter: viewGM, anmeldung: viewSignup, info: () => viewInfo(parts[0] === 'so-gehts' ? 'einstieg' : parts[1]) })[r]();
+    ({ karte: viewMap, eintragen: viewWizard, story: viewStory, felder: viewFields, ergebnisse: viewResults, ranking: viewRanking, spieler: viewPlayers, missionen: viewMissions, bericht: viewReport, nemesis: viewNemesis, faq: viewFaq, spielleiter: viewGM, anmeldung: viewSignup, info: () => viewInfo(parts[0] === 'so-gehts' ? 'einstieg' : parts[1]) })[r]();
     window.scrollTo(0, 0);
   }
 
@@ -272,6 +272,20 @@
   }
 
   // ---------- Missionen / FAQ ----------
+  function viewStory() {
+    const St = T.story, pick = [];
+    while (pick.length < 3) { const v = servoSrc(); if (!pick.includes(v)) pick.push(v); }   // drei verschiedene Schädel
+    const rich = t => esc(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
+    app.innerHTML = `<div class="story">
+      <div class="story-skulls">${pick.map((src, i) => `<img src="${src}" alt="${i === 1 ? 'Sprechende Servoschädel' : ''}" width="200" height="210">`).join('')}</div>
+      <p class="speech story-speech">${esc(St.speech)}</p>
+      <h1 class="title">${esc(St.title)}</h1>
+      <p class="info-kicker">${esc(St.chapter)}</p>
+      <div class="story-text">${St.paragraphs.map((t, i) => `<p${i === 1 ? ' class="story-q"' : ''}>${rich(t)}</p>`).join('')}</div>
+      <div class="cta-row mt"><a class="btn primary" href="#/faq">So spielst du mit</a><a class="btn" href="#/karte">Zur Karte</a></div>
+    </div>`;
+  }
+
   function viewMissions() {
     app.innerHTML = `<img class="lecturer" src="${servoSrc()}" alt="" width="132" height="150"><h1 class="title">Missionen</h1><p class="lead">Jedes Feld hat vier Secret Missions. Sie werden freigeschaltet, sobald auf dem Feld genug Punkte liegen (${(T.missionTiers || []).join(' / ')}). Jede Mission gibt es dann als 1–2-seitiges A4-PDF mit Story, Karte und Missionsregeln.</p>
       <div class="panel nem-how"><h3>${esc(T.narrative.title)}</h3><p class="nem-intro">${esc(T.narrative.intro)}</p><div class="nem-steps three">${T.narrative.blocks.map(([h, l], i) => `<section><h4><span>${i + 1}</span>${esc(h)}</h4><ul>${l.map(x => `<li>${esc(x)}</li>`).join('')}</ul></section>`).join('')}</div></div>

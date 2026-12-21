@@ -98,6 +98,24 @@ window.MAKRO_CONTENT = {
   // Kurzbeschreibung je Feld (Infobox neben dem Namen), Schlüssel = Feldnummer, z. B. 'F4': 'Text …'
   fieldIntro: {},
   // Nemesis-System (Stand Gesprächsnotizen; offene Punkte stehen auf der Seite)
+  // Story-Seite (#/story). **fett** wird als Hervorhebung dargestellt.
+  story: {
+    title: 'Schlacht um die Makropole Hamburgg',
+    chapter: 'Kapitel 1: Die Ruhe vor dem Sturm',
+    speech: '+++ Hört, Rekruten. So beginnt es. +++',
+    paragraphs: [
+      'Armageddon brennt. Seit Jahrzehnten wälzen sich Ork-Horden durch die Aschewüsten, Titanen stampfen über die Schlachtfelder, und die großen Makropolen des Planeten liegen in Trümmern oder unter Belagerung.',
+      'Ganz Armageddon steht in Flammen?',
+      'Nein. Hinten links, auf der Rückseite des Planeten, in der dunkelsten Ecke der Karten des Munitorums, liegt eine Makropole, die der Krieg vergessen hat: **Hamburgg.**',
+      'Hamburgg ist eine Hafenmakropole an einem giftigen Strom, den die Bewohner nur „die Elbe“ nennen. Ihre Türme ragen in einen ewig grauen Himmel, ihre Werften spucken Tag und Nacht Rauch, und unter ihren Straßen liegen Kanäle, Bunker und Grüfte, die älter sind als jede Chronik. Noch rollen hier keine Panzer. Noch fallen keine Bomben. Aber jeder weiß: Der Krieg kommt.',
+      'Und weil er kommt, hat der Kampf um Hamburgg längst begonnen – im Verborgenen.',
+      'Die **Diener des Imperators** halten die Makropole für den Gouverneur und den Gott-Imperator. Sie wollen Hamburgg zur Festung ausbauen, bevor die Front sie erreicht. Die **Helden der Revolution** haben genug vom Zehnt, vom Hunger und von den Hinrichtungen. Sie wollen die Stadt denen zurückgeben, die sie am Laufen halten – oder zumindest denen, die am lautesten „Revolution“ rufen.',
+      'Keine Seite kann sich eine offene Feldschlacht leisten. Also schicken beide ihre Besten: kleine, tödliche Einsatztrupps. **Kill Teams.** Sie sabotieren Nachschublinien, sprengen Depots, schalten Offiziere aus und sichern Schlüsselstellungen, bevor der Gegner es tut.',
+      'Und tief unter der Stadt, so flüstert man in den Spelunken von St. Pauli, liegt etwas, das grün leuchtet und mit fremden Runen bedeckt ist. Etwas, nach dem nicht nur Menschen suchen.',
+      '**Du bist eines dieser Kill Teams.** Welches Banner du trägst, entscheidest du vor jedem Einsatz. Jedes Gefecht verschiebt die Kräfte auf der Karte. Jeder Sieg bringt Kampagnenpunkte, und mit jedem Punkt wächst der Einfluss deines Lagers auf ein Viertel der Stadt. Wer die meisten Viertel hält, wenn der Sturm losbricht, dem gehört Hamburgg.',
+      'Das Oberkommando erwartet deinen Bericht.'
+    ]
+  },
   // Missionen-Seite: Erklärbox zu narrativen Missionen
   narrative: {
     title: 'Narrative Missionen',
