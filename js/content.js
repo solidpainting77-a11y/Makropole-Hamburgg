@@ -181,11 +181,12 @@ window.MAKRO_CONTENT = {
   // Einträge: [Frage, Antwort, optional [Linktext, Ziel]]
   infoPages: [
     { slug: 'einstieg', title: 'Einstieg', question: 'Was ist das – und kann ich mitmachen?',
-      teaser: 'Wie die Kampagne funktioniert, wer mitmachen kann und wie du dich anmeldest.',
+      teaser: 'Wie die Kampagne funktioniert, wer mitmachen kann, wie du dich anmeldest und die Seite als App aufs Handy holst.',
       speech: '+++ Aufmerksamkeit, Rekrut. Das Oberkommando erklärt es nur einmal. +++', howto: true,
       qa: [
-        ['Wer kann mitmachen, und was brauche ich dafür?', 'Jeder, der Kill Team spielt oder es lernen möchte. Du brauchst ein Kill Team, die Regeln und jemanden zum Spielen – mehr nicht. Zum Eintragen reicht dein Handy. Eine App musst du nicht installieren: Über „Zum Home-Bildschirm hinzufügen“ legst du die Seite wie eine App ab.'],
+        ['Wer kann mitmachen, und was brauche ich dafür?', 'Jeder, der Kill Team spielt oder es lernen möchte. Du brauchst ein Kill Team, die Regeln und jemanden zum Spielen – mehr nicht. Zum Eintragen reicht dein Handy – wie du die Seite als App ablegst, steht weiter unten.'],
         ['Wie melde ich mich an, und wann bekomme ich meinen Zugangscode?', 'Tippe im Willkommensbereich auf „Spielerprofil anlegen“ und trag Wunsch-Nickname, Vorname und E-Mail ein, dazu deine Start-Fraktion und auf Wunsch ein Profilbild. Die Spielleitung legt dein Profil an und schickt dir deinen Zugangscode per Mail. Nickname und Code brauchst du bei jedem Spiel, das du einträgst.', ['Zur Anmeldung', '#/anmeldung']],
+        ['Wie bediene ich das Ganze auf meinem Handy?', ['Die Seite ist fürs Handy gebaut: Unten am Bildschirm findest du die Leiste mit allen Bereichen – Karte, Spiel eintragen, Story, Ranking und so weiter. Wisch über die Leiste nach links, um die übrigen Bereiche zu sehen. Felder auf der Karte tippst du einfach an.', 'Tipp: Leg dir die Seite als App auf den Home-Bildschirm. Dann öffnet sie sich mit einem Tipp, im Vollbild und ohne Adressleiste – wie eine echte App, nur ohne App Store und ohne Installation.', '**iPhone (Safari):** Seite öffnen → unten auf das Teilen-Symbol tippen (Quadrat mit Pfeil nach oben) → „Zum Home-Bildschirm“ → „Hinzufügen“.', '**Android (Chrome):** Seite öffnen → oben rechts auf die drei Punkte tippen → „Zum Startbildschirm hinzufügen“ oder „App installieren“ → bestätigen.', 'Danach findest du den Servoschädel mit dem Messer als App-Symbol auf deinem Handy. Neuigkeiten auf der Seite siehst du darin automatisch.']],
         ['Kann ich auch später noch einsteigen?', 'Ja, jederzeit. Es gibt keine Anmeldefrist und keine verpassten Runden. Jedes Spiel zählt ab dem Moment, in dem du es einträgst.']
       ] },
     { slug: 'spielen', title: 'Spielen', question: 'Wie läuft ein Spiel ab?',

@@ -2,10 +2,29 @@
   "name": "Makropole Hamburgg",
   "short_name": "Makropole",
   "description": "Kill-Team-Kampagne Makropole Hamburgg",
-  "start_url": "./#/karte",
+  "start_url": "./#/faq",
   "scope": "./",
   "display": "standalone",
   "background_color": "#050805",
   "theme_color": "#050805",
-  "icons": [{ "src": "img/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+  "icons": [
+    {
+      "src": "img/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "img/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "img/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
 }

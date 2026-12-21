@@ -394,7 +394,7 @@
       <ol class="howto-steps">${H.steps.map(([h, t]) => `<li><h2>${esc(h)}</h2><p>${esc(t)}</p></li>`).join('')}</ol>
       <div class="panel"><h3>${esc(H.easyTitle)}</h3><ul>${H.easy.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>
       <h2 class="info-sub">Häufige Fragen zum Einstieg</h2>` : `<p class="howto-lead">${esc(P.teaser)}</p>`}
-      <div class="info-qa">${P.qa.map(([q, a, l]) => `<section class="panel"><h2>${esc(q)}</h2><p>${esc(a)}</p>${l ? `<p><a class="btn small" href="${esc(l[1])}">${esc(l[0])} →</a></p>` : ''}</section>`).join('')}</div>
+      <div class="info-qa">${P.qa.map(([q, a, l]) => `<section class="panel"><h2>${esc(q)}</h2>${(Array.isArray(a) ? a : [a]).map(x => `<p>${esc(x).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>')}</p>`).join('')}${l ? `<p><a class="btn small" href="${esc(l[1])}">${esc(l[0])} →</a></p>` : ''}</section>`).join('')}</div>
       <div class="cta-row mt info-nav">
         ${prev ? `<a class="btn" href="#/info/${prev.slug}">← ${esc(prev.title)}</a>` : `<a class="btn" href="#/faq">← FAQ</a>`}
         ${next ? `<a class="btn primary" href="#/info/${next.slug}">Weiter: ${esc(next.title)} →</a>` : (C.signupUrl ? `<a class="btn primary" href="${esc(C.signupUrl)}">&gt; Jetzt anmelden</a>` : '')}
