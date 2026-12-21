@@ -305,3 +305,4 @@ a.rank-help { border-color: var(--green); margin: 0 auto 18px; max-width: 720px;
 .nem-steps h4 span { display: inline-grid; place-items: center; width: 28px; height: 28px; border: 2px solid var(--green); border-radius: 3px; font-size: 20px; flex: none; }
 .nem-steps ul { margin: 0; padding-left: 1.1em; }
 .nem-steps li { margin: 3px 0; }
+.nem-intro { font-size: 17px; margin: 0 0 14px; padding: 10px 12px; border-left: 4px solid var(--green); background: var(--panel2); }

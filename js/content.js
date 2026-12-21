@@ -108,6 +108,7 @@ window.MAKRO_CONTENT = {
       ['Stufe 5', 'Einen Ploy des Gegners verbieten – du kennst seine Tricks.']
     ],
     howTitle: 'So funktioniert’s',
+    howIntro: 'Spielst du immer wieder gegen einen Gegner, gegen den du kaum eine Chance hast zu gewinnen, dann ist er deine Nemesis. Das Grundprinzip: Der unterlegene Spieler bekommt so lange Boni, bis er eine echte Chance hat.',
     how: [
       ['Fehde ausrufen', ['Du verlierst immer wieder gegen denselben Gegner? Ruf eine Fehde gegen ihn aus.', 'Nur wenn beide Spieler einverstanden sind – deshalb ist das System freiwillig.']],
       ['Stufen sammeln', ['Ab der Fehde gibt es pro Niederlage 1 Nemesis-Stufe.', 'Zählt nur für Spiele, die als Nemesis-Spiel vereinbart wurden.', 'Beispiel: 5 Nemesis-Spiele, 5 Niederlagen = Stufe 5.']],

@@ -344,7 +344,7 @@
     const N = T.nemesis;
     app.innerHTML = `<img class="lecturer" src="${servoSrc()}" alt="" width="132" height="150"><h1 class="title">Nemesis-System</h1><p class="lead">${esc(N.intro)}</p>
       <div class="panel"><h3>Die Stufen</h3><dl class="nem">${N.stages.map(([s, t]) => `<dt>${esc(s)}</dt><dd>${esc(t)}</dd>`).join('')}</dl></div>
-      <div class="panel nem-how"><h3>${esc(N.howTitle)}</h3><div class="nem-steps">${N.how.map(([h, l], i) => `<section><h4><span>${i + 1}</span>${esc(h)}</h4><ul>${l.map(x => `<li>${esc(x)}</li>`).join('')}</ul></section>`).join('')}</div></div>`;
+      <div class="panel nem-how"><h3>${esc(N.howTitle)}</h3><p class="nem-intro">${esc(N.howIntro)}</p><div class="nem-steps">${N.how.map(([h, l], i) => `<section><h4><span>${i + 1}</span>${esc(h)}</h4><ul>${l.map(x => `<li>${esc(x)}</li>`).join('')}</ul></section>`).join('')}</div></div>`;
   }
   function viewFaq() {
     const link = (url, txt, wait) => url ? `<a class="btn${url[0] === '#' ? ' primary' : ''}" href="${esc(url)}"${url[0] === '#' ? '' : ' target="_blank" rel="noopener"'}>${txt}</a>` : `<button class="btn" disabled>${wait}</button>`;
